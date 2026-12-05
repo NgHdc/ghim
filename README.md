@@ -1,5 +1,11 @@
 # ghim. — Sổ tay du lịch cá nhân
 
+## Tác nhân trình duyệt trên máy
+
+`chay-ghim.cmd` bật `TRAVELOKA_AGENT=1` và `BROWSER_AGENT=agy` theo mặc định. Agy dùng MCP Playwright trong trình duyệt của bạn để đọc giá Traveloka và Vietjet; có thể tắt từng nguồn bằng công tắc trên giao diện. Đặt `TRAVELOKA_AGENT=0` để tắt toàn bộ, hoặc `BROWSER_AGENT=claude` để dùng cách chạy Claude trước đây. `AGY_PATH` cho phép đổi đường dẫn tới `agy.exe`; mặc định là `C:/Users/Admin/AppData/Local/agy/bin/agy.exe`.
+
+Thử không gọi Agy thật: đặt `BROWSER_AGENT_MOCK=1` rồi chạy server. Nhật ký `data/agent-runs.json` ghi engine, token và thời gian; chi phí của Agy là `null`. Poller nhận yêu cầu từ cloud nằm ở `worker/agent-poller.mjs`, hợp đồng API tại [docs/agent-queue-contract.md](docs/agent-queue-contract.md). Backend hàng đợi sẽ làm ở lượt sau.
+
 ## Cập nhật giá lên web
 
 Máy của bạn → Google Flights / Aviasales / các nguồn được bật → `data/public-prices.json` → Firebase Hosting → người xem. Web công khai không có backend.
