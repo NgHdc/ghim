@@ -4,10 +4,20 @@
 node_modules/
 live/.venv/
 live/__pycache__/
+cloud/__pycache__/
 data/price-history.json
 data/price-history.mock.json
 data/agent-runs.json
 data/agent-runs.mock.json
+data/worker-runs.json
+data/worker.lock
 .playwright-mcp/
 dist/
 .firebase/
+
+# Mã khôi phục / bí mật tài khoản — không bao giờ commit
+*recovery-codes*
+*.pem
+service-account*.json
+__pycache__/
+.vercel/

@@ -159,7 +159,7 @@
 
   function allRecords() {
     const local = loadLocalRecords().filter((r) => r && r.origin === state.origin && r.destination === state.destination);
-    if (!state.hasServer) return local;
+    if (!state.hasServer) return [...state.serverRecords, ...local];
     // Gộp bản ghi máy chủ và local (bỏ trùng id)
     const ids = new Set(state.serverRecords.map((r) => r.id));
     return [...state.serverRecords, ...local.filter((r) => !ids.has(r.id))];
@@ -190,14 +190,27 @@
 
   /* ---------- tải dữ liệu từ server ---------- */
   async function loadHistory() {
-    if (!(await window.GhimApi.detect())) {
+    if (!(await window.GhimApi.detect()) || window.GhimApi.mode === 'cloud') {
       state.hasServer = false;
+      const doc = await window.GhimApi.publicPrices();
+      const route = doc?.routes?.find(r => r.origin === state.origin && r.destination === state.destination);
+      const records = [];
+      if (route) {
+        for (const [key, trip] of [['oneway', 'oneway'], ['roundtrip', 'roundtrip']]) {
+          for (const [date, price] of Object.entries(route.calendar?.[key] || {})) records.push({ id: `public-${key}-${date}`, checked_at: doc.updated_at, source: 'google', origin: route.origin, destination: route.destination, depart_date: date, return_date: trip === 'roundtrip' ? route.return : null, trip, price });
+        }
+        for (const h of doc.history || []) if (h.route_id === route.id) {
+          for (const [source, price] of Object.entries(h.by_source || {})) records.push({ id: `public-history-${h.checked_at}-${source}`, checked_at: h.checked_at, source, origin: route.origin, destination: route.destination, depart_date: route.depart, return_date: route.return, trip: route.return ? 'roundtrip' : 'oneway', price });
+        }
+      }
+      state.serverRecords = records;
+      state.lastChecked = doc?.updated_at || null;
       renderAll();
       return;
     }
     try {
       const qs = new URLSearchParams({ origin: state.origin, destination: state.destination });
-      const res = await fetch(`api/prices/history?${qs}`, {
+      const res = await fetch(window.GhimApi.url(`api/prices/history?${qs}`), {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(8000)
       });
@@ -915,7 +928,7 @@
     el.trackBtn.disabled = true;
     el.lastChecked.textContent = 'Đang cập nhật giá Aviasales…';
     try {
-      const res = await fetch('api/prices/track', {
+      const res = await fetch(window.GhimApi.url('api/prices/track'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -1000,7 +1013,7 @@
     el.submitBtn.disabled = true;
     try {
       if (state.hasServer) {
-        const res = await fetch('api/prices/manual', {
+        const res = await fetch(window.GhimApi.url('api/prices/manual'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload),
@@ -1047,7 +1060,7 @@
     }
     if (!state.hasServer) return;
     try {
-      const res = await fetch(`api/prices/manual/${encodeURIComponent(id)}`, {
+      const res = await fetch(window.GhimApi.url(`api/prices/manual/${encodeURIComponent(id)}`), {
         method: 'DELETE',
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(8000)

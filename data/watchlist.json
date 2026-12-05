@@ -1,0 +1,3 @@
+[
+  { "id": "han-tpe-2027", "trip": "round-trip", "origin": "HAN", "destination": "TPE", "depart": "2027-02-24", "return": "2027-03-03", "flex_days": 3, "calendar_months": ["2027-02", "2027-03"] }
+]

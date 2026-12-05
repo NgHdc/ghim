@@ -1,5 +1,15 @@
 # ghim. — Sổ tay du lịch cá nhân
 
+## Cập nhật giá lên web
+
+Máy của bạn → Google Flights / Aviasales / các nguồn được bật → `data/public-prices.json` → Firebase Hosting → người xem. Web công khai không có backend.
+
+- Chạy tay không đăng: `npm run update-prices:dry` hoặc `npm run update-prices -- --no-deploy`.
+- Chạy tay và đăng: `npm run update-prices` (cần Firebase CLI đã đăng nhập). Worker chạy `npm run build` trước khi deploy Hosting.
+- Bật lịch 07:30 và 19:30: chạy PowerShell `scripts/install-schedule.ps1`; tắt lịch: `scripts/uninstall-schedule.ps1`. Các script chỉ cài hoặc gỡ tác vụ khi bạn tự chạy.
+- Máy cần bật và có mạng lúc chạy; Task Scheduler sẽ chạy bù khi mở máy. Nếu máy tắt, web tiếp tục hiện dữ liệu cũ và báo giờ cập nhật.
+- Google Flights lấy qua thư viện không chính thức `fli`; worker giãn cách ít nhất 3 giây giữa lượt gọi và giới hạn 15 lượt mỗi lần chạy.
+
 ## Đưa lên Firebase
 
 1. Cài Firebase CLI bằng `npm install -g firebase-tools`, rồi chạy `firebase login`.
@@ -155,6 +165,16 @@ node track.mjs --mock
 4. Hoàn tất và bấm chuột phải chọn **Run** để kiểm tra thử; kết quả mới sẽ được ghi nối vào `data/price-history.json`.
 
 ---
+
+## Backend trên Vercel
+
+`cloud/` là dự án Vercel riêng, Root Directory đặt là `cloud`. Python 3.12+, ASGI `app:app` khai báo trong `cloud/pyproject.toml`. Sau khi liên kết dự án Vercel, triển khai bằng `cd cloud && vercel deploy --prod`. Thêm biến môi trường `TRAVELPAYOUTS_TOKEN` trong Vercel Project Settings (Production) để bật giá Aviasales; token chỉ được gửi từ máy chủ đến Travelpayouts. URL API công khai được đặt trong `data/config.js` qua `GHIM_CONFIG.cloudApi`; đổi thành domain Vercel thực tế trước khi phát hành Firebase. Claude phụ trách deploy.
+
+Cloud chỉ có API đọc: tìm chuyến Google Flights, lịch giá, Aviasales và gợi ý sân bay. Dữ liệu giá tuyến theo dõi đã đăng vẫn ở `dist/data/public-prices.json`. Bản máy tiếp tục dùng API cùng origin và các thao tác cập nhật. Khi thiếu token Aviasales, cloud trả `no_token`; tìm Google Flights vẫn hoạt động. Kết quả tìm được cache một giờ, lịch giá sáu giờ trong instance và qua `Cache-Control` của CDN. Cache, giới hạn 20 lần tìm/10 phút/IP trong instance và timeout 25 giây là best effort trên môi trường serverless; instance khác không chia sẻ bộ nhớ.
+
+Trước khi mở cho công chúng, bật thêm một Vercel Firewall rate limit cho cả `/api/live/search` và `/api/live/dates` (gợi ý 20 request/10 phút/IP, trả 429), rồi theo dõi số lần gọi trong Vercel Dashboard. [Hobby cho phép một quy tắc rate limit mỗi dự án, cửa sổ tối đa 10 phút và 1 triệu request được phép mỗi tháng](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting). [Function Python với Fluid Compute mặc định có thời lượng tối đa 300 giây trên Hobby](https://vercel.com/docs/functions/configuring-functions/duration); mã này chủ động dừng từng lời gọi Google sau 25 giây. Không bật quy tắc Firewall bằng mã. Để tắt tìm vé cloud mà vẫn giữ trang Firebase, đặt `cloudApi: ''` trong `data/config.js`, build lại `dist/` và cập nhật Hosting; cũng có thể tắt deployment hoặc domain API trong Vercel. Các thư viện Google Flights dùng giao thức không chính thức nên có thể ngừng hoạt động khi nguồn thay đổi.
+
+Thử cục bộ: `cd cloud && ../live/.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 5183`; dùng bản build thử trỏ `GHIM_CONFIG.cloudApi` tới cổng 5183 và phục vụ `dist/` trên cổng 5187. Chạy `../live/.venv/Scripts/python -m unittest test_app` trong `cloud/` và `npm test` tại gốc dự án.
 
 ## Nguồn ảnh và bản quyền
 
