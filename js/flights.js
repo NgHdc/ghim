@@ -226,6 +226,13 @@
   }
 
   async function loadCalendarPrices(origin, dest, month, opts = {}) {
+    if (state.mode === 'static') {
+      const doc = state.publicDoc || await window.GhimApi.publicPrices();
+      const route = doc?.routes?.find(r => r.origin === origin && r.destination === dest && Object.keys(r.calendar?.[opts.round ? 'roundtrip' : 'oneway'] || {}).some(d => d.startsWith(month)));
+      const prices = route?.calendar?.[opts.round ? 'roundtrip' : 'oneway'] || {};
+      const map = new Map(Object.entries(prices).filter(([d]) => d.startsWith(month)));
+      return { map, byDay: new Map([...map].map(([date, price]) => [date, { date, price, source: 'google' }])), source: 'google', note: 'Giá cập nhật bởi bộ cập nhật ghim.', exactLength: true, isMock: false };
+    }
     if (location.protocol === 'file:' || (!state.liveEnabled && !state.hasAviasales)) return null;
     const o = String(origin || '').toUpperCase();
     const d = String(dest || '').toUpperCase();
@@ -957,7 +964,35 @@
 
   async function detectMode() {
     const body = await window.GhimApi.detect();
-    if (!body) { setMode('static'); return; }
+    if (!body) {
+      setMode('static');
+      state.publicDoc = await window.GhimApi.publicPrices();
+      mainPicker?.refreshPrices();
+      return;
+    }
+    const workerControls = document.querySelector('#flWorkerControls');
+    const workerButton = document.querySelector('#flWorkerRun');
+    const workerLast = document.querySelector('#flWorkerLast');
+    if (workerControls) {
+      workerControls.hidden = false;
+      const refresh = async () => {
+        try {
+          const data = await fetch('api/worker/runs').then(r => r.json());
+          const last = data.runs?.filter(r => r.deploy === 'ok').at(-1);
+          workerLast.textContent = `Lần đăng lên web gần nhất: ${last ? new Date(last.at).toLocaleString('vi-VN') : 'chưa có'}`;
+          workerButton.disabled = Boolean(data.running);
+        } catch { workerLast.textContent = 'Chưa đọc được nhật ký cập nhật.'; }
+      };
+      workerButton.addEventListener('click', async () => {
+        workerButton.disabled = true;
+        try {
+          const response = await fetch('api/worker/run', { method: 'POST' });
+          workerLast.textContent = response.ok ? 'Đang cập nhật giá và đăng lên web…' : 'Worker đang chạy.';
+        } catch { workerLast.textContent = 'Không khởi động được bộ cập nhật.'; }
+        setTimeout(refresh, 5000);
+      });
+      refresh();
+    }
     try {
       const liveRes = await fetch('api/live/status', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3500) }).then(value => ({ status: 'fulfilled', value })).catch(() => ({ status: 'rejected' }));
       let liveBody = null;
@@ -2626,7 +2661,7 @@
     return searchSingle(opts);
   }
 
-  function searchStatic() {
+  async function searchStatic() {
     const multi = state.tripMode === 'multi';
     const q = multi ? readMultiForm() : readSingleForm();
     const invalid = multi ? validateMulti(q) : validateSingle(q);
@@ -2658,6 +2693,26 @@
     el.multiRes.innerHTML = `<div class="fl-static-links">${links.map(([name, url]) =>
       `<a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>`
     ).join('')}</div><p class="fine">Giá bạn dán được lưu trên trình duyệt và hiện trong biểu đồ so sánh giá.</p>`;
+    if (multi) return;
+    const doc = state.publicDoc || await window.GhimApi.publicPrices();
+    const route = doc?.routes?.find(r => r.origin === q.origin && r.destination === q.dest && r.depart === q.depart && (q.tripMode !== 'round' || r.return === q.ret));
+    if (!route) {
+      const watched = (doc?.routes || []).map(r => `${r.origin} → ${r.destination} ${dm(r.depart)}`).join('; ');
+      if (watched) el.multiRes.insertAdjacentHTML('beforeend', `<p class="fine">Tuyến đang theo dõi: ${esc(watched)}.</p>`);
+      return;
+    }
+    const stamp = new Date(doc.updated_at);
+    const updated = Number.isNaN(stamp.getTime()) ? '' : `${String(stamp.getHours()).padStart(2, '0')}:${String(stamp.getMinutes()).padStart(2, '0')} ${String(stamp.getDate()).padStart(2, '0')}/${String(stamp.getMonth() + 1).padStart(2, '0')}/${stamp.getFullYear()}`;
+    const stale = Date.now() - stamp.getTime() > 36 * 3600_000;
+    const groups = [['outbound', 'Chiều đi'], ['inbound', 'Chiều về'], ['roundtrip', 'Khứ hồi']];
+    const format = f => {
+      const dep = String(f.dep || '').match(/\d\d:\d\d/)?.[0] || '—';
+      const arr = String(f.arr || '').match(/\d\d:\d\d/)?.[0] || '—';
+      const duration = f.duration_min ? `${Math.floor(f.duration_min / 60)}g ${f.duration_min % 60}p` : '';
+      const layovers = (f.layovers || []).map(l => `chờ ${Math.floor(l.duration_min / 60)}g ${l.duration_min % 60}p ở ${l.airport}`).join(', ');
+      return `<article class="fl-public-card"><strong>${esc(dep)} – ${esc(arr)}${f.day_offset ? ` +${f.day_offset}` : ''}</strong> · ${esc(duration)} · ${f.stops ? `${f.stops} điểm dừng` : 'Bay thẳng'}${layovers ? ` (${esc(layovers)})` : ''}<br>${esc((f.airlines || []).join(', '))} ${esc((f.flight_numbers || []).join(', '))}<br><strong>${Number(f.price_vnd).toLocaleString('vi-VN')} đ</strong> · ${esc(f.source)}${f.before_tax ? ' · chưa gồm thuế phí' : ''} ${f.link ? `<a class="btn btn-primary btn-sm" href="${esc(f.link)}" target="_blank" rel="noopener">Xem và đặt ↗</a>` : ''}</article>`;
+    };
+    el.multiRes.insertAdjacentHTML('afterbegin', `<p class="fine">Giá cập nhật lúc ${esc(updated)} bởi bộ cập nhật ghim.${stale ? ' Giá có thể đã cũ.' : ''}</p>${route.cheapest ? `<p class="fl-public-best">Rẻ nhất: <strong>${Number(route.cheapest.price_vnd).toLocaleString('vi-VN')} đ</strong> · ${esc(route.cheapest.source)}</p>` : ''}${groups.map(([key, title]) => route.flights?.[key]?.length ? `<h3>${title}</h3>${route.flights[key].map(format).join('')}` : '').join('')}`);
   }
 
   /* ---------- hộp thoại dán giá từ trang khác ---------- */

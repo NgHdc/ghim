@@ -46,6 +46,7 @@ import {
   validateRouteDate
 } from './lib/traveloka-agent.mjs';
 import { runVietjetLookup } from './lib/vietjet-agent.mjs';
+import { createLiveService } from './lib/live-service.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -61,6 +62,7 @@ const HOST = env('HOST', '127.0.0.1');
 const LIVE_ENABLED = !/^(0|false|no)$/i.test(env('LIVE', '1'));
 const LIVE_PORT = Number(env('LIVE_PORT') || env('LIVE_FLIGHTS_PORT', '5175')) || 5175;
 const LIVE_BASE = `http://127.0.0.1:${LIVE_PORT}`;
+const liveService = createLiveService({ root: ROOT, port: LIVE_PORT, enabled: LIVE_ENABLED });
 const LIVE_TIMEOUT_MS = 65_000;
 const LIVE_DATES_TIMEOUT_MS = 60_000;
 const LIVE_HEALTH_TIMEOUT_MS = 2_500;
@@ -72,6 +74,8 @@ const AGENT_MOCK = /^(1|true|yes)$/i.test(env('TRAVELOKA_AGENT_MOCK', '0'));
 const TRAVELOKA_TTL_MIN = Math.max(1, Number(env('TRAVELOKA_TTL_MIN', '60')) || 60);
 const VIETJET_TTL_MIN = Math.max(1, Number(env('VIETJET_TTL_MIN', String(TRAVELOKA_TTL_MIN))) || TRAVELOKA_TTL_MIN);
 const RUNS_FILE = getRunsFile(ROOT, MOCK || AGENT_MOCK);
+const WORKER_RUNS_FILE = path.join(ROOT, 'data', 'worker-runs.json');
+let workerChild = null;
 const AGENT_QUEUE_MAX = 6;
 const AGENT_MAX_LEGS = 3;
 
@@ -126,92 +130,10 @@ function cacheSet(key, value, ttl = CACHE_MS) {
 }
 
 /* ---------- dịch vụ Google Flights trực tiếp (Python) ---------- */
-let liveChild = null;
-let liveStopping = false;
+const liveHealth = timeout => liveService.health(timeout);
+const startLiveService = () => liveService.start();
+const stopLiveService = () => liveService.stop();
 
-function findLivePython() {
-  const winPy = path.join(ROOT, 'live', '.venv', 'Scripts', 'python.exe');
-  if (existsSync(winPy)) return winPy;
-  const posixPy = path.join(ROOT, 'live', '.venv', 'bin', 'python');
-  if (existsSync(posixPy)) return posixPy;
-  return null;
-}
-
-async function liveHealth(timeoutMs = LIVE_HEALTH_TIMEOUT_MS) {
-  if (!LIVE_ENABLED) return { enabled: false, available: false };
-  try {
-    const res = await fetch(`${LIVE_BASE}/health`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(timeoutMs)
-    });
-    if (!res.ok) return { enabled: true, available: false };
-    const body = await res.json();
-    if (body && body.ok) {
-      return { enabled: true, available: true, version: body.version || null };
-    }
-    return { enabled: true, available: false };
-  } catch {
-    return { enabled: true, available: false };
-  }
-}
-
-async function startLiveService() {
-  if (!LIVE_ENABLED) {
-    console.log('[live] Đã tắt nguồn Google Flights trực tiếp (LIVE=0).');
-    return;
-  }
-  const existing = await liveHealth(1500);
-  if (existing.available) {
-    console.log(`[live] Đang dùng dịch vụ Google Flights sẵn có tại ${LIVE_BASE}.`);
-    return;
-  }
-  const py = findLivePython();
-  const script = path.join(ROOT, 'live', 'live_flights.py');
-  if (!py || !existsSync(script)) {
-    console.log('[live] Không thấy live/.venv — chạy tiếp không có nguồn Google Flights trực tiếp.');
-    return;
-  }
-  liveChild = spawn(py, [script], {
-    cwd: ROOT,
-    env: {
-      ...process.env,
-      PYTHONUTF8: '1',
-      LIVE_PORT: String(LIVE_PORT),
-      LIVE_FLIGHTS_PORT: String(LIVE_PORT)
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-  liveChild.stdout.on('data', (chunk) => process.stdout.write(chunk));
-  liveChild.stderr.on('data', (chunk) => process.stderr.write(chunk));
-  liveChild.on('error', (err) => {
-    console.log(`[live] Không khởi động được dịch vụ Google Flights: ${err.message}`);
-    liveChild = null;
-  });
-  liveChild.on('exit', (code) => {
-    if (!liveStopping && code) {
-      liveHealth(1200).then((st) => {
-        if (st.available) {
-          console.log(`[live] Cổng ${LIVE_PORT} đã có dịch vụ sẵn — dùng lại dịch vụ tại ${LIVE_BASE}.`);
-        } else {
-          console.log(`[live] Dịch vụ Google Flights đã dừng (mã ${code}).`);
-        }
-      }).catch(() => {
-        console.log(`[live] Dịch vụ Google Flights đã dừng (mã ${code}).`);
-      });
-    }
-    liveChild = null;
-  });
-}
-
-function stopLiveService() {
-  liveStopping = true;
-  if (liveChild && !liveChild.killed) {
-    try { liveChild.kill(); } catch { /* bỏ qua */ }
-  }
-  liveChild = null;
-}
-
-/* ---------- đọc body có giới hạn ---------- */
 function readBodyLimited(req, maxBytes) {
   return new Promise((resolve, reject) => {
     let total = 0;
@@ -513,6 +435,22 @@ function readQuery(sp, res, spec) {
 
 async function handleApi(req, res, url) {
   const route = url.pathname.replace(/\/+$/, '');
+  if (route === '/api/worker/runs' || route === '/api/worker/run') {
+    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) return fail(res, 403, 'loopback_only');
+    if (route === '/api/worker/runs') {
+      if (req.method !== 'GET') return fail(res, 405, 'method');
+      let runs = [];
+      try { runs = JSON.parse(await readFile(WORKER_RUNS_FILE, 'utf8')); } catch { /* chưa chạy */ }
+      return sendJSON(res, 200, { running: Boolean(workerChild), runs: Array.isArray(runs) ? runs.slice(-20) : [] });
+    }
+    if (req.method !== 'POST') return fail(res, 405, 'method');
+    if (workerChild) return sendJSON(res, 409, { status: 'running' });
+    const dry = url.searchParams.get('dry_run') === '1';
+    workerChild = spawn(process.execPath, [path.join(ROOT, 'worker', 'update-prices.mjs'), ...(dry ? ['--dry-run'] : [])], { cwd: ROOT, stdio: 'ignore', env: process.env });
+    workerChild.on('error', err => { console.error('[worker]', err); workerChild = null; });
+    workerChild.on('exit', () => { workerChild = null; });
+    return sendJSON(res, 202, { status: 'started', dry_run: dry });
+  }
 
   /* --- GET /api/prices/history --- */
   if (route === '/api/prices/history') {
@@ -913,7 +851,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const cleanPath = url.pathname.replace(/\/+$/, '');
     const isAllowedApiWrite =
-      (req.method === 'POST' && (cleanPath === '/api/prices/manual' || cleanPath === '/api/prices/track' || cleanPath === '/api/traveloka/refresh')) ||
+      (req.method === 'POST' && (cleanPath === '/api/prices/manual' || cleanPath === '/api/prices/track' || cleanPath === '/api/traveloka/refresh' || cleanPath === '/api/worker/run')) ||
       (req.method === 'DELETE' && cleanPath.startsWith('/api/prices/manual/'));
     if (req.method !== 'GET' && req.method !== 'HEAD' && !isAllowedApiWrite) {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
