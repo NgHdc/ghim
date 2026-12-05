@@ -71,9 +71,10 @@ const MANUAL_BATCH_MAX_BYTES = 200 * 1024;
 const HISTORY_FILE = getHistoryFile(ROOT, MOCK);
 const AGENT_ENABLED = !/^(0|false|no)$/i.test(env('TRAVELOKA_AGENT', '1'));
 const AGENT_MOCK = /^(1|true|yes)$/i.test(env('TRAVELOKA_AGENT_MOCK', '0'));
+const BROWSER_MOCK = /^(1|true|yes)$/i.test(env('BROWSER_AGENT_MOCK', '0'));
 const TRAVELOKA_TTL_MIN = Math.max(1, Number(env('TRAVELOKA_TTL_MIN', '60')) || 60);
 const VIETJET_TTL_MIN = Math.max(1, Number(env('VIETJET_TTL_MIN', String(TRAVELOKA_TTL_MIN))) || TRAVELOKA_TTL_MIN);
-const RUNS_FILE = getRunsFile(ROOT, MOCK || AGENT_MOCK);
+const RUNS_FILE = getRunsFile(ROOT, MOCK || AGENT_MOCK || BROWSER_MOCK);
 const WORKER_RUNS_FILE = path.join(ROOT, 'data', 'worker-runs.json');
 let workerChild = null;
 const AGENT_QUEUE_MAX = 6;
@@ -248,7 +249,8 @@ function publicJob(job) {
     status: job.status,
     updated_at: job.updated_at || null,
     count: typeof job.count === 'number' ? job.count : 0,
-    cost_usd: typeof job.cost_usd === 'number' ? job.cost_usd : 0,
+    engine: job.engine || process.env.BROWSER_AGENT || 'agy',
+    cost_usd: typeof job.cost_usd === 'number' ? job.cost_usd : null,
     tokens: typeof job.tokens === 'number' ? job.tokens : 0,
     duration_ms: typeof job.duration_ms === 'number' ? job.duration_ms : 0,
     note: job.note || '',
@@ -285,7 +287,8 @@ async function pumpAgentQueue() {
     job.updated_at = res.updated_at || new Date().toISOString();
     job.count = res.count || 0;
     job.items = Array.isArray(res.items) ? res.items : [];
-    job.cost_usd = res.cost_usd || 0;
+    job.engine = res.engine || process.env.BROWSER_AGENT || 'agy';
+    job.cost_usd = res.cost_usd;
     job.tokens = res.tokens || 0;
     job.duration_ms = res.duration_ms || 0;
     job.note = res.note || '';
@@ -623,7 +626,8 @@ async function handleApi(req, res, url) {
       const today = summarizeTodayRuns(all);
       return sendJSON(res, 200, {
         enabled: AGENT_ENABLED,
-        mock: AGENT_MOCK,
+        mock: AGENT_MOCK || BROWSER_MOCK,
+        engine: process.env.BROWSER_AGENT || 'agy',
         ttl_min: { traveloka: TRAVELOKA_TTL_MIN, vietjet: VIETJET_TTL_MIN },
         runs,
         today
@@ -641,7 +645,7 @@ async function handleApi(req, res, url) {
         const j = agentJobs.get(id);
         return j ? publicJob(j) : { id, status: 'not_found' };
       });
-      return sendJSON(res, 200, { enabled: AGENT_ENABLED, mock: AGENT_MOCK, jobs });
+      return sendJSON(res, 200, { enabled: AGENT_ENABLED, mock: AGENT_MOCK || BROWSER_MOCK, jobs });
     }
 
     if (route === '/api/traveloka/refresh') {
@@ -692,7 +696,7 @@ async function handleApi(req, res, url) {
           jobs.push(await enqueueAgentJob(src, leg));
         }
       }
-      return sendJSON(res, 200, { enabled: AGENT_ENABLED, mock: AGENT_MOCK, jobs });
+      return sendJSON(res, 200, { enabled: AGENT_ENABLED, mock: AGENT_MOCK || BROWSER_MOCK, jobs });
     }
   }
 
@@ -702,7 +706,8 @@ async function handleApi(req, res, url) {
       mock: MOCK,
       agent: {
         enabled: AGENT_ENABLED,
-        mock: AGENT_MOCK,
+        mock: AGENT_MOCK || BROWSER_MOCK,
+        engine: process.env.BROWSER_AGENT || 'agy',
         ttl_min: { traveloka: TRAVELOKA_TTL_MIN, vietjet: VIETJET_TTL_MIN }
       }
     });

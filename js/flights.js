@@ -191,6 +191,7 @@
     liveEnabled: false,
     liveAvailable: false,
     agentEnabled: false,
+    agentEngine: 'agy',
     agentMock: false,
     agentTtl: { traveloka: 60, vietjet: 60 },
     agentPollTimer: null,
@@ -1033,6 +1034,7 @@
       state.liveEnabled = Boolean(liveBody && liveBody.enabled);
       state.liveAvailable = Boolean(liveBody && liveBody.available);
       state.agentEnabled = Boolean(body.agent && body.agent.enabled);
+      state.agentEngine = body.agent?.engine || 'agy';
       state.agentMock = Boolean(body.agent && body.agent.mock);
       if (body.agent && body.agent.ttl_min) {
         state.agentTtl = {
@@ -1586,7 +1588,7 @@
       const legNote = total > 1 ? `, chặng ${activeIdx + 1}/${total}` : '';
       return {
         kind: 'loading',
-        text: `Đang cập nhật giá ${label} qua Chrome của bạn (khoảng 1–2 phút${legNote})…`
+        text: `Đang cập nhật giá ${label} qua trình duyệt của bạn (${state.agentEngine === 'agy' ? 'Agy · Gemini' : 'Claude'}, khoảng 1–2 phút${legNote})…`
       };
     }
 
@@ -1615,7 +1617,7 @@
       const unit = source === 'vietjet' ? 'hạng vé (chưa gồm thuế phí)' : 'chuyến';
       return {
         kind: 'ok',
-        text: `${label}: cập nhật ${hhmm}, ${count} ${unit}, ${fmtTokens(tokens)} token (~${fmtUsd(cost)})`
+        text: `${label}: cập nhật ${hhmm}, ${count} ${unit}, ${fmtTokens(tokens)} token${doneJobs.some((j) => j.engine === 'agy') ? '' : ` (~${fmtUsd(cost)})`}`
       };
     }
 
@@ -1643,7 +1645,7 @@
       if (tv && tv.runs) parts.push(`${tv.runs} lượt Traveloka`);
       if (vj && vj.runs) parts.push(`${vj.runs} lượt Vietjet`);
       const label = parts.length ? parts.join(', ') : `${t.runs} lượt`;
-      el.agentCost.textContent = `Hôm nay: ${label}, ${fmtTokens(t.tokens)} token, ~${fmtUsd(t.cost_usd)}`;
+      el.agentCost.textContent = `Hôm nay: ${label}, ${fmtTokens(t.tokens)} token${res.engine === 'agy' ? '' : `, ~${fmtUsd(t.cost_usd)}`}`;
       el.agentCost.hidden = false;
     } catch { /* bỏ qua */ }
   }
