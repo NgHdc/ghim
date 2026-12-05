@@ -13,3 +13,8 @@ data/worker.lock
 .playwright-mcp/
 dist/
 .firebase/
+
+# Mã khôi phục / bí mật tài khoản — không bao giờ commit
+*recovery-codes*
+*.pem
+service-account*.json
