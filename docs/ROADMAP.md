@@ -7,7 +7,7 @@ Cách làm từng đợt: xem `docs/RELEASE.md`. C = Claude (điều phối, rev
 |---|---|---|
 | 0.5.0 | 06/12/2026 ✅ | Mốc đầu tiên trong git (fli, link đúng chuyến, biểu đồ giá) |
 | 0.6.0 | 06/12/2026 ✅ | Đưa lên mạng, chia sẻ được |
-| 0.7.0 | 06/12/2026 | Giá vé trên web (bộ cập nhật chạy trên máy) |
+| 0.7.0 | 06/12/2026 | Giá vé trên web (bộ cập nhật trên máy + backend Vercel cho mọi người) |
 | 0.8.0 | 05/01/2027 | Locket trên điện thoại |
 | 0.9.0 | 05/02/2027 | Giá vé tự động/Agy và chia sẻ album |
 | 1.0.0 | 15/02/2027 | Đóng băng, mang theo chuyến đi |
@@ -27,8 +27,9 @@ Bản tĩnh (không cần `server.mjs`) phải tự đứng được: bản đ�
 | A | README phần "Chia sẻ", ảnh xem trước khi gửi link (Open Graph), kiểm lại ghi công ảnh | `README.md`, `index.html` (`<head>`), `credits.html` |
 | C | Tạo repo, kiểm tra không lộ token/dữ liệu riêng trong `dist/`, phát hành | — |
 
-## 0.7.0 — Giá vé trên web (bộ cập nhật chạy trên máy)
+## 0.7.0 — Giá vé trên web
 - Máy cá nhân tra Google Flights, Aviasales và các agent được bật; ghi dữ liệu công khai đã làm sạch rồi đăng Firebase Hosting.
+- Backend Vercel cho người truy cập tự tìm vé tuyến bất kỳ và xem lịch giá ngay trên trang công khai.
 - Lịch chạy 07:30 và 19:30; trang tĩnh hiện chuyến bay, lịch giá và lịch sử.
 
 ## 0.8.0 — Locket thật trên điện thoại (→ 05/01)

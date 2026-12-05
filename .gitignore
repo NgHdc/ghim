@@ -4,6 +4,7 @@
 node_modules/
 live/.venv/
 live/__pycache__/
+cloud/__pycache__/
 data/price-history.json
 data/price-history.mock.json
 data/agent-runs.json
