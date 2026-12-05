@@ -1,0 +1,64 @@
+[
+  {
+    "width": 1440,
+    "modeNote": true,
+    "submitVisible": true,
+    "result": "Mở tìm kiếm HAN → TPE, ngày 24/02 trên các trang bên dưới.",
+    "linkTargets": [
+      {
+        "label": "Google Flights ↗",
+        "href": "https://www.google.com/travel/flights?q=Flights%20from%20HAN%20to%20TPE%20on%202027-02-24%20one%20way&hl=vi&curr=VND"
+      },
+      {
+        "label": "Skyscanner ↗",
+        "href": "https://www.skyscanner.com.vn/transport/flights/han/tpe/270224/"
+      },
+      {
+        "label": "Traveloka ↗",
+        "href": "https://www.traveloka.com/vi-vn/flight/fullsearch?ap=HAN.TPE&dt=24-02-2027.NA&ps=1.0.0&sc=ECONOMY"
+      },
+      {
+        "label": "Vietjet qua Google ↗",
+        "href": "https://www.google.com/travel/flights?q=Vietjet%20flights%20from%20HAN%20to%20TPE%20on%202027-02-24%20one%20way&hl=vi&curr=VND"
+      }
+    ],
+    "suggestions": 4,
+    "manualCount": 1,
+    "chartVisible": 1,
+    "trackerButtonVisible": false,
+    "consoleErrors": [],
+    "failed": [],
+    "notFound": []
+  },
+  {
+    "width": 390,
+    "modeNote": true,
+    "submitVisible": true,
+    "result": "Mở tìm kiếm HAN → TPE, ngày 24/02 trên các trang bên dưới.",
+    "linkTargets": [
+      {
+        "label": "Google Flights ↗",
+        "href": "https://www.google.com/travel/flights?q=Flights%20from%20HAN%20to%20TPE%20on%202027-02-24%20one%20way&hl=vi&curr=VND"
+      },
+      {
+        "label": "Skyscanner ↗",
+        "href": "https://www.skyscanner.com.vn/transport/flights/han/tpe/270224/"
+      },
+      {
+        "label": "Traveloka ↗",
+        "href": "https://www.traveloka.com/vi-vn/flight/fullsearch?ap=HAN.TPE&dt=24-02-2027.NA&ps=1.0.0&sc=ECONOMY"
+      },
+      {
+        "label": "Vietjet qua Google ↗",
+        "href": "https://www.google.com/travel/flights?q=Vietjet%20flights%20from%20HAN%20to%20TPE%20on%202027-02-24%20one%20way&hl=vi&curr=VND"
+      }
+    ],
+    "suggestions": 4,
+    "manualCount": 1,
+    "chartVisible": 1,
+    "trackerButtonVisible": false,
+    "consoleErrors": [],
+    "failed": [],
+    "notFound": []
+  }
+]

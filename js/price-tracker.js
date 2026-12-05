@@ -190,7 +190,7 @@
 
   /* ---------- tải dữ liệu từ server ---------- */
   async function loadHistory() {
-    if (location.protocol === 'file:') {
+    if (!(await window.GhimApi.detect())) {
       state.hasServer = false;
       renderAll();
       return;
@@ -900,6 +900,7 @@
     const records = allRecords();
     const last = state.lastChecked || (records.length ? records[records.length - 1].checked_at : null);
     el.lastChecked.textContent = last ? `Kiểm tra gần nhất: ${fmtDateTime(last)}` : 'Chưa có lượt kiểm tra nào';
+    el.trackBtn.hidden = !state.hasServer;
     el.trackBtn.disabled = !state.hasServer;
     el.trackBtn.title = state.hasServer ? '' : 'Cần chạy node server.mjs để cập nhật giá từ Aviasales';
     buildMonthOptions(records);

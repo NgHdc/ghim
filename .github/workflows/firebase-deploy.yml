@@ -1,0 +1,27 @@
+name: Firebase Hosting
+on:
+  push:
+    branches: [main, dev]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HAS_FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GHIM != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - if: env.HAS_FIREBASE_SA != 'true'
+        run: echo "Chưa có secret FIREBASE_SERVICE_ACCOUNT_GHIM — chỉ build, bỏ qua deploy."
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_FIREBASE_SA == 'true'
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_GHIM }}'
+          projectId: cineview-wq8bx
+          channelId: '${{ github.ref_name == ''main'' && ''live'' || ''next'' }}'
+          expires: '${{ github.ref_name == ''dev'' && ''7d'' || '''' }}'

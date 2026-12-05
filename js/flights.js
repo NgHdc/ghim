@@ -173,7 +173,7 @@
     bookmarklet: $('#flBookmarklet'), copyBookmarklet: $('#flCopyBookmarklet'),
     pasteInput: $('#flPasteInput'), pasteParse: $('#flPasteParse'), pasteStatus: $('#flPasteStatus'),
     pastePreviewWrap: $('#flPastePreviewWrap'), pasteTableBody: $('#flPasteTableBody'), pasteSave: $('#flPasteSave'),
-    guide: $('#flGuide'), guideWhy: $('#flGuideWhy'),
+    guide: $('#flGuide'), guideWhy: $('#flGuideWhy'), staticNote: $('#flStaticNote'),
     results: $('#flResults'), status: $('#flStatus'), liveStatus: $('#flLiveStatus'),
     agentStatus: $('#flAgentStatus'), agentCost: $('#flAgentCost'),
     grid: $('#flGrid'), best: $('#flBest'),
@@ -363,17 +363,17 @@
     if (clean.length < 2) return [];
     const key = clean.toLowerCase();
     if (placesMem.has(key)) return placesMem.get(key);
-    if (location.protocol === 'file:') return [];
+    if (state.mode === 'static' || location.protocol === 'file:') return PV.search(clean, 8);
     try {
       const qs = new URLSearchParams({ term: clean });
       const res = await fetch(`api/places?${qs}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
-      if (!res.ok) return [];
+      if (!res.ok) return PV.search(clean, 8);
       const arr = await res.json();
       if (!Array.isArray(arr)) return [];
       placesMem.set(key, arr);
       return arr;
     } catch {
-      return [];
+      return PV.search(clean, 8);
     }
   }
 
@@ -659,7 +659,7 @@
       mainPicker.refreshPrices();
     }
     const guide = state.mode === 'file' || state.mode === 'noserver' || state.mode === 'notoken';
-    el.flexWrap.hidden = guide || mode === 'multi';
+    el.flexWrap.hidden = guide || state.mode === 'static' || mode === 'multi';
     el.formMsg.textContent = '';
 
     if (mode === 'multi') {
@@ -942,26 +942,24 @@
   };
   function setMode(mode) {
     state.mode = mode;
-    const guide = mode === 'file' || mode === 'noserver' || mode === 'notoken';
+    const guide = mode === 'notoken';
     el.guide.hidden = !guide;
+    if (el.staticNote) el.staticNote.hidden = mode !== 'static';
+    el.note.hidden = mode === 'static';
     if (guide) {
       el.guideWhy.textContent = GUIDE_WHY[mode];
       el.results.hidden = true;
     }
     el.submit.hidden = guide;
-    el.flexWrap.hidden = guide || state.tripMode === 'multi';
+    el.flexWrap.hidden = guide || mode === 'static' || state.tripMode === 'multi';
     el.mock.hidden = mode !== 'mock';
   }
 
   async function detectMode() {
-    if (location.protocol === 'file:') { setMode('file'); return; }
+    const body = await window.GhimApi.detect();
+    if (!body) { setMode('static'); return; }
     try {
-      const [flRes, liveRes] = await Promise.allSettled([
-        fetch('api/flights/status', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) }),
-        fetch('api/live/status', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3500) })
-      ]);
-      const body = flRes.status === 'fulfilled' && flRes.value.ok ? await flRes.value.json() : null;
-      if (!body || typeof body.token !== 'boolean') { setMode('noserver'); return; }
+      const liveRes = await fetch('api/live/status', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3500) }).then(value => ({ status: 'fulfilled', value })).catch(() => ({ status: 'rejected' }));
       let liveBody = null;
       if (liveRes.status === 'fulfilled' && liveRes.value.ok) {
         try { liveBody = await liveRes.value.json(); } catch { /* bỏ qua */ }
@@ -2622,9 +2620,44 @@
   }
 
   function search(opts = {}) {
+    if (state.mode === 'static') return searchStatic();
     if (state.mode !== 'live' && state.mode !== 'mock') { updateCompare(); return; }
     if (state.tripMode === 'multi') return searchMulti(opts);
     return searchSingle(opts);
+  }
+
+  function searchStatic() {
+    const multi = state.tripMode === 'multi';
+    const q = multi ? readMultiForm() : readSingleForm();
+    const invalid = multi ? validateMulti(q) : validateSingle(q);
+    el.formMsg.textContent = invalid ? invalid.msg : '';
+    if (invalid) { invalid.field.focus?.(); return; }
+    updateCompare();
+    saveState();
+    state.searched = true;
+    el.results.hidden = false;
+    el.grid.hidden = true;
+    el.multiRes.hidden = false;
+    el.filterBar.hidden = true;
+    el.status.textContent = multi
+      ? `Mở tìm kiếm cho ${q.legs.length} chặng bay trên các trang bên dưới.`
+      : `Mở tìm kiếm ${q.origin} → ${q.dest}, ngày ${dm(q.depart)} trên các trang bên dưới.`;
+    const vietjetSearch = (o, d, dep, ret) => {
+      const query = `Vietjet flights from ${o} to ${d} on ${dep}${ret ? ` through ${ret}` : ' one way'}`;
+      return `https://www.google.com/travel/flights?q=${encodeURIComponent(query)}&hl=vi&curr=VND`;
+    };
+    const links = multi
+      ? q.legs.flatMap((leg, i) => {
+          const urls = legCompareUrls(leg.origin, leg.dest, leg.depart, '', q.direct);
+          return [[`Chặng ${i + 1} · Google Flights`, urls.google], [`Chặng ${i + 1} · Skyscanner`, urls.sky], [`Chặng ${i + 1} · Traveloka`, urls.traveloka], [`Chặng ${i + 1} · Vietjet qua Google`, vietjetSearch(leg.origin, leg.dest, leg.depart, '')]];
+        })
+      : (() => {
+          const urls = legCompareUrls(q.origin, q.dest, q.depart, q.ret, q.direct);
+          return [['Google Flights', urls.google], ['Skyscanner', urls.sky], ['Traveloka', urls.traveloka], ['Vietjet qua Google', vietjetSearch(q.origin, q.dest, q.depart, q.ret)]];
+        })();
+    el.multiRes.innerHTML = `<div class="fl-static-links">${links.map(([name, url]) =>
+      `<a class="btn btn-ghost btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>`
+    ).join('')}</div><p class="fine">Giá bạn dán được lưu trên trình duyệt và hiện trong biểu đồ so sánh giá.</p>`;
   }
 
   /* ---------- hộp thoại dán giá từ trang khác ---------- */
