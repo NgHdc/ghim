@@ -1,0 +1,200 @@
+# ghim. — Sổ tay du lịch cá nhân
+
+**ghim.** là một trang web sổ tay du lịch cá nhân (mặc định mở chuyến đi **Đài Loan, 24/02 – 03/03/2027**), gồm:
+
+- **Bản đồ & lịch trình theo ngày** (Leaflet): xem đường đi từng ngày và lọc địa điểm theo danh mục.
+- **Tra giá vé máy bay (tự do & nhiều chặng)**: kết hợp nguồn **Google Flights (trực tiếp)** (dịch vụ Python cục bộ trong `live/` dùng thư viện `fli` — gói PyPI `flights` — làm nguồn chính cho cả danh sách chuyến bay và lịch giá đầy đủ theo ngày, kèm `fast-flights` làm dự phòng tự động) và **Aviasales Data API** (qua `server.mjs`, dùng đối chiếu giá, gợi ý ngày gần nhất và dự phòng lịch giá), cùng gợi ý điểm đi/đến qua `/api/places` + bảng bí danh tiếng Việt không dấu (`data/places-vi.js`), và liên kết so sánh nhanh sang Google Flights, Skyscanner, Kayak.
+- **Khoảnh khắc của bạn**: chụp/chọn ảnh kèm ghi chú, lưu cục bộ trên trình duyệt, hỗ trợ xuất/nhập bản sao lưu JSON.
+
+Không dùng framework hay thư viện build; toàn bộ mã chạy trực tiếp trên trình duyệt và Node.js (không cần `npm install`).
+
+---
+
+## Cách mở nhanh (`index.html`)
+
+Bạn có thể mở trực tiếp tệp `index.html` bằng trình duyệt (`file://`) để xem bản đồ, lịch trình, địa điểm và lưu khoảnh khắc.
+
+> **Lưu ý:** Khi mở bằng `file://`, mục **Vé máy bay** sẽ không gọi được API tra giá trực tiếp (các nút so sánh sang Google Flights / Skyscanner / Kayak vẫn hoạt động bình thường). Để tra giá trực tiếp, chạy `node server.mjs`.
+
+---
+
+## Chạy máy chủ cục bộ (`node server.mjs`)
+
+Yêu cầu **Node.js 22+** (không cần cài dependency).
+
+### 1. Cấu hình `.env`
+
+Sao chép `.env.example` thành `.env` ngay cạnh `index.html` và điền token Travelpayouts:
+
+```env
+TRAVELPAYOUTS_TOKEN=token_cua_ban
+# Tuỳ chọn:
+# TRAVELPAYOUTS_MARKET=vn
+# PORT=5173
+# MOCK=1
+```
+
+Cách lấy token: đăng ký tại [travelpayouts.com](https://www.travelpayouts.com/) → kết nối chương trình **Aviasales** → lấy API token trong trang hồ sơ API. Token chỉ được đọc ở `server.mjs` (gửi qua header `X-Access-Token`), không bao giờ trả về trình duyệt và `server.mjs` chặn phục vụ mọi tệp ẩn bắt đầu bằng dấu chấm (`.env`, `.git`, …).
+
+### 2. Khởi chạy
+
+```bash
+# Chạy thật (mặc định http://localhost:5173)
+node server.mjs
+
+# Đổi cổng (Linux/macOS)
+PORT=5198 node server.mjs
+
+# Đổi cổng (Windows PowerShell)
+$env:PORT=5198; node server.mjs
+```
+
+### 3. Chế độ dữ liệu mẫu (`MOCK=1`)
+
+Để thử giao diện mà không cần API token:
+
+```bash
+node server.mjs --mock
+# hoặc
+MOCK=1 node server.mjs
+```
+
+Trên Windows PowerShell:
+
+```powershell
+$env:MOCK=1; node server.mjs
+```
+
+### 4. Nguồn Google Flights (trực tiếp — tuỳ chọn)
+
+Aviasales Data API chỉ lưu giá người khác tìm trong 48 giờ gần nhất nên một số ngày có thể trống. Bạn có thể bật thêm dịch vụ cục bộ `live/live_flights.py` (Python 3.12) để tra giá Google Flights trực tiếp:
+
+- **Nguồn chính (`fli` — gói PyPI `flights==0.11.1`)**: gọi thẳng API nội bộ của Google Flights, trả đầy đủ chuyến bay (một chiều, khứ hồi, nhiều chặng) và lịch giá đầy đủ từng ngày trong tháng (`/api/live/dates`, lưu đệm 6 giờ).
+- **Nguồn dự phòng (`fast-flights==3.1.0`)**: tự động kích hoạt khi `fli` gặp lỗi ở `/search` (thẻ vé hiển thị nhãn `Google Flights · dự phòng`).
+- **Tỷ giá dự phòng**: mặc định lấy trực tiếp theo `VND`; nếu Google trả `USD` ở endpoint nào thì tự đổi theo biến môi trường `USD_VND` (mặc định `25500`) và gắn cờ `converted: true`.
+
+**Cài đặt mới hoặc cài lại thư viện (`live/.venv`):**
+
+```powershell
+# Tạo môi trường ảo (chỉ cần làm lần đầu)
+python -m venv live/.venv
+
+# Cài đặt / cập nhật lại theo live/requirements.txt
+$env:PYTHONUTF8=1; live\.venv\Scripts\pip install -r live/requirements.txt
+```
+
+*(Trên Linux/macOS: `python3 -m venv live/.venv && live/.venv/bin/pip install -r live/requirements.txt`.)*
+
+**Chạy:**
+
+- Khi `live/.venv` tồn tại, `node server.mjs` sẽ **tự động bật** `live/live_flights.py` (chỉ lắng nghe `127.0.0.1:5175`, đổi cổng bằng `LIVE_PORT`) và tự tắt khi dừng `server.mjs`.
+- Nếu chưa tạo `live/.venv`, `server.mjs` chỉ ghi 1 dòng thông báo và chạy bình thường với Aviasales.
+- Để tắt nguồn Google Flights trực tiếp: `LIVE=0 node server.mjs` (PowerShell: `$env:LIVE=0; node server.mjs`).
+- Hoặc chạy độc lập dịch vụ Python: `$env:PYTHONUTF8=1; live\.venv\Scripts\python live/live_flights.py`.
+
+> **Cảnh báo:** Nguồn Google Flights trực tiếp sử dụng `fli` / `fast-flights` theo cách **không chính thức**. Chức năng này có thể ngừng hoạt động bất cứ lúc nào nếu Google thay đổi giao thức hoặc giới hạn truy cập. Chỉ dùng cho mục đích cá nhân với lưu lượng nhỏ (dịch vụ đã giới hạn sẵn 1 yêu cầu tại một thời điểm, cách nhau tối thiểu 3 giây, lưu đệm 30 phút cho `/search` và 6 giờ cho `/dates`).
+
+### 5. Dán giá từ Traveloka / Vietjet / trang khác (thủ công)
+
+Google Flights thường thiếu giá khuyến mãi của hãng giá rẻ (Vietjet…). Để so sánh đầy đủ mà **không cào dữ liệu tự động**, mục **Vé máy bay** có nút **Thêm giá từ Traveloka/Vietjet/trang khác**:
+
+1. Bấm nút mở sẵn trang tìm kiếm (Traveloka đã điền sẵn tuyến/ngày, Vietjet, Vietnam Airlines, Trip.com…).
+2. Trên trang kết quả bạn đang xem, bấm `Ctrl+A` rồi `Ctrl+C` (hoặc dùng bookmarklet sao chép chữ trang đi kèm trong hộp thoại).
+3. Dán vào hộp thoại để `js/paste-parser.js` nhận diện các chuyến bay, kiểm tra/chỉnh sửa trong bảng xem trước rồi bấm **Thêm vào so sánh**. Dữ liệu được lưu vào `localStorage` theo tuyến + ngày và gửi lưu lịch sử cục bộ vào `data/price-history.json` (đã thêm vào `.gitignore`) khi chạy cùng `server.mjs`.
+
+> **Lưu ý:** Định dạng hiển thị thực tế của Traveloka, Vietjet hay các trang đặt vé khác có thể thay đổi theo thời điểm hoặc ngôn ngữ trình duyệt. Nếu bộ phân tích nhận diện thiếu/lệch, bạn có thể sửa trực tiếp trên bảng xem trước hoặc gửi một đoạn văn bản mẫu thực tế để tinh chỉnh `js/paste-parser.js` (chạy kiểm thử bằng `node tests/paste-parser.test.mjs`).
+
+### 6. Theo dõi lịch sử giá & biểu đồ so sánh (`#so-sanh-gia` và `track.mjs`)
+
+Mục **Theo dõi và so sánh giá** (`#so-sanh-gia`) lưu lịch sử giá vào `data/price-history.json` (đã có trong `.gitignore`; chế độ `MOCK=1` lưu riêng ở `data/price-history.mock.json` và không chạm vào dữ liệu thật):
+
+- **Biểu đồ 1 — Giá theo ngày đi**: so sánh giá mới nhất theo từng ngày trong tháng giữa **Google Flights**, **Traveloka**, **Aviasales** và **Hãng / Khác** (chuyển riêng giữa **Khứ hồi** và **Một chiều**, ngày thiếu dữ liệu để đứt đường, có nút **Xem dạng bảng**).
+- **Biểu đồ 2 — Giá thay đổi theo thời gian**: tự hiện khi một ngày đi có từ 2 lượt kiểm tra trở lên (bấm vào một ngày trên Biểu đồ 1 để xem lịch sử của ngày đó).
+- **Nhập giá thủ công**: dùng form **Thêm giá bạn thấy** (1 chuyến lẻ) hoặc nút **Dán nhiều chuyến** (hộp thoại dán văn bản). Khi mở trực tiếp bằng `file://` hoặc không có `server.mjs`, giá nhập tay được lưu vào `localStorage` và biểu đồ vẫn hoạt động.
+- **Cập nhật giá bằng tay trên web**: bấm nút **Cập nhật giá Aviasales** (gọi `POST /api/prices/track`).
+
+#### Chạy chụp giá bằng dòng lệnh (`node track.mjs`)
+
+```bash
+# Chụp giá mặc định (HAN -> TPE, tháng 2027-02 một chiều & 2027-02/2027-03 khứ hồi)
+node track.mjs
+
+# Tuỳ chọn tuyến/tháng hoặc bỏ qua Google Flights cục bộ
+node track.mjs --origin=HAN --destination=TPE --month=2027-02 --return-month=2027-03 --no-google
+
+# Thử với dữ liệu mẫu (ghi vào data/price-history.mock.json)
+node track.mjs --mock
+```
+
+- `track.mjs` tự bỏ qua bản ghi trùng cùng nguồn + ngày + loại vé + giá trong vòng 6 giờ nên chạy nhiều lần mỗi ngày không làm phình tệp.
+- Nếu dịch vụ Python Google Flights (`127.0.0.1:5175`) đang bật, `track.mjs` chỉ lấy tối đa **1 tuyến × 7 ngày** quanh ngày đi trọng tâm, giãn cách tối thiểu **3 giây** giữa các lượt gọi.
+
+#### Hướng dẫn chạy `node track.mjs` hằng ngày bằng Windows Task Scheduler
+
+*(Tự thiết lập khi bạn cần; dự án không tự tạo tác vụ hệ thống.)*
+
+1. Mở **Task Scheduler** (tìm `Task Scheduler` trong Start Menu) → chọn **Create Basic Task…**
+2. Đặt tên, ví dụ `ghim-track-flights`, chọn **Daily** và giờ chạy mong muốn (ví dụ `08:30` mỗi ngày).
+3. Ở bước **Action**, chọn **Start a program**:
+   - **Program/script**: đường dẫn tới `node.exe` (xem bằng lệnh `where.exe node`, thường là `C:\Program Files\nodejs\node.exe`).
+   - **Add arguments**: `track.mjs` (hoặc `track.mjs --no-google` nếu chỉ muốn chụp Aviasales).
+   - **Start in**: thư mục dự án, ví dụ `C:\Users\Admin\Documents\Drem_Gallery`.
+4. Hoàn tất và bấm chuột phải chọn **Run** để kiểm tra thử; kết quả mới sẽ được ghi nối vào `data/price-history.json`.
+
+---
+
+## Nguồn ảnh và bản quyền
+
+- Các ảnh địa phương trong `assets/img/` lấy từ **Wikimedia Commons** dưới giấy phép mở (CC0, CC BY, CC BY-SA). Thông tin đầy đủ về tác giả, giấy phép và liên kết gốc được lưu tại `assets/img/credits.json` (và hiển thị công khai ở trang `credits.html`).
+- Một số địa điểm sử dụng ảnh tham chiếu từ trang gốc (`remote.img` + `remote.source` trong `data/world.js`) và luôn hiển thị kèm liên kết nguồn.
+
+---
+
+## Cấu trúc `data/world.js` (thêm quốc gia mới)
+
+Dữ liệu chuyến đi nằm trong `window.WORLD` ở `data/world.js`. Để thêm một quốc gia mới, chỉ cần thêm một phần tử vào mảng `WORLD.countries` — giao diện bản đồ, lịch trình và mục vé máy bay sẽ tự cập nhật.
+
+```js
+{
+  id: 'jp',                       // Mã duy nhất (dùng lưu trạng thái)
+  name: 'Nhật Bản',               // Tên hiển thị tiếng Việt
+  local: '日本',                  // Tên bản địa
+  status: 'dream',                // 'planned' | 'dream' | 'done'
+  trip: {
+    from: '2027-10-10',           // Ngày đi mặc định (YYYY-MM-DD)
+    to: '2027-10-18',             // Ngày về mặc định (YYYY-MM-DD)
+    note: '9 ngày 8 đêm, Tokyo & Kyoto'
+  },
+  airports: [                     // Sân bay đích cho mục #ve-may-bay
+    { code: 'NRT', name: 'Narita' },
+    { code: 'HND', name: 'Haneda' }
+  ],
+  center: [35.68, 139.76],        // Tâm bản đồ [lat, lng]
+  zoom: 10,
+  cities: [
+    { id: 'tokyo', name: 'Tokyo', local: '東京', center: [35.68, 139.76] }
+  ],
+  places: [
+    {
+      id: 'shibuya',
+      city: 'tokyo',
+      name: 'Shibuya',
+      local: '渋谷',
+      cat: 'city',                // Khớp key trong WORLD.categories
+      area: 'Shibuya',
+      time: '2–3 giờ',
+      ll: [35.6595, 139.7004],    // Toạ độ [lat, lng]
+      desc: 'Mô tả ngắn.',
+      tip: 'Ghi chú di chuyển / giờ mở cửa.',
+      photos: ['shibuya-1.jpg'],  // Tên tệp trong assets/img/
+      map: 'Shibuya Tokyo Japan'  // Từ khoá mở Google Maps
+    }
+  ],
+  days: [
+    // [ngày YYYY-MM-DD, tiêu đề ngày, mảng id địa điểm]
+    ['2027-10-10', 'Ngày đầu ở Tokyo', ['shibuya']]
+  ]
+}
+```
+
+Các danh mục địa điểm (`cat`) được khai báo trong `WORLD.categories` ở cuối tệp `data/world.js`.

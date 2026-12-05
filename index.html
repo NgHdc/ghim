@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ghim. Sổ tay du lịch Đài Loan</title>
+<meta name="description" content="Sổ tay du lịch có bản đồ: địa điểm, lịch trình và những khoảnh khắc bạn tự chụp.">
+<meta name="theme-color" content="#f4efe4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f1c18'/%3E%3Ccircle cx='22' cy='22' r='4' fill='%23b0261c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/flights.css">
+<link rel="stylesheet" href="css/price-tracker.css">
+<link rel="stylesheet" href="css/datepicker.css">
+</head>
+<body>
+<a class="skip" href="#ban-do">Bỏ qua tới bản đồ</a>
+
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.4-2h5.6l1.4 2h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9.5l5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h11M14 4l4 3-4 3M17 17H6M10 14l-4 3 4 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="wordmark" href="#top" aria-label="ghim, về đầu trang">ghim<span class="wordmark-dot">.</span></a>
+    <nav class="topnav" aria-label="Mục chính">
+      <a href="#ban-do">Bản đồ</a>
+      <a href="#ve-may-bay">Vé máy bay</a>
+      <a href="#so-sanh-gia">So sánh giá</a>
+      <a href="#khoanh-khac">Khoảnh khắc</a>
+      <a href="#dia-diem">Địa điểm</a>
+    </nav>
+    <button class="btn btn-ghost btn-sm" id="savedTop" type="button" aria-pressed="false">
+      <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>
+      <span>Đã lưu</span> <span class="num" id="savedNum">0</span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="heroTitle">
+    <img class="hero-img" id="heroImg" src="assets/img/jiufen-1.jpg" alt="Phố cổ Cửu Phần về đêm, đèn lồng đỏ dọc bậc thang" fetchpriority="high">
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="wrap hero-in on-dark">
+      <p class="hero-count" id="heroCount" role="status">Đài Loan, 24/02 – 03/03/2027</p>
+      <h1 class="hero-title" id="heroTitle">Đài Loan, từng khoảnh khắc.</h1>
+      <p class="hero-lede" id="heroLede">Ghim ảnh bạn chụp lên bản đồ, từng ngày một.</p>
+      <a class="btn btn-primary" href="#ban-do">
+        <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+        <span>Mở bản đồ</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section map-section" id="ban-do" aria-labelledby="mapTitle" tabindex="-1">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="mapTitle">8 ngày, không vội.</h2>
+          <p class="section-sub" id="tripNote">Bấm một ngày để xem đường đi trên bản đồ.</p>
+        </div>
+        <nav class="countries" id="countries" aria-label="Chọn quốc gia"></nav>
+      </div>
+      <div class="map-layout">
+        <div class="map-frame">
+          <div id="map" class="map" role="region" aria-label="Bản đồ địa điểm và khoảnh khắc"></div>
+          <p class="map-fallback" id="mapFallback" hidden>Không tải được bản đồ. Kiểm tra kết nối mạng; danh sách địa điểm bên dưới vẫn dùng được.</p>
+        </div>
+        <div class="days-wrap">
+          <ol class="days" id="days" aria-label="Lịch trình theo ngày"></ol>
+          <p class="fine" id="dayStatus" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section flights-section" id="ve-may-bay" aria-labelledby="flTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="flTitle">Vé máy bay, rẻ nhất có thể.</h2>
+          <p class="section-sub" id="flSub">Tra tự do mọi điểm đi, điểm đến hoặc ghép nhiều chặng rồi so sánh trước khi đặt.</p>
+        </div>
+        <span class="fl-badge" id="flMock" hidden>dữ liệu mẫu</span>
+      </div>
+
+      <form class="fl-form" id="flForm" novalidate>
+        <div class="fl-modes" role="group" aria-label="Kiểu chuyến bay">
+          <button class="btn btn-ghost btn-sm" type="button" data-trip-mode="round" aria-pressed="true">Khứ hồi</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-trip-mode="oneway" aria-pressed="false">Một chiều</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-trip-mode="multi" aria-pressed="false">Nhiều chặng</button>
+        </div>
+
+        <div class="fl-single" id="flSingle">
+          <div class="fl-route-pair">
+            <div class="fl-field fl-combo">
+              <label class="fl-label" for="flOrigin">Điểm đi</label>
+              <input type="text" id="flOrigin" name="origin" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="flOriginList" autocomplete="off" spellcheck="false" placeholder="Hà Nội, HAN…">
+              <ul class="fl-suggest" id="flOriginList" role="listbox" aria-label="Gợi ý điểm đi" hidden></ul>
+            </div>
+            <button class="icon-btn fl-swap" type="button" id="flSwap" aria-label="Đảo chiều điểm đi và điểm đến">
+              <svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>
+            </button>
+            <div class="fl-field fl-combo">
+              <label class="fl-label" for="flDest">Điểm đến</label>
+              <input type="text" id="flDest" name="destination" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="flDestList" autocomplete="off" spellcheck="false" placeholder="Đài Bắc, Osaka, TYO…">
+              <ul class="fl-suggest" id="flDestList" role="listbox" aria-label="Gợi ý điểm đến" hidden></ul>
+            </div>
+          </div>
+          <div class="fl-date-pair" id="flDatePair">
+            <div class="fl-field">
+              <span class="fl-label" id="flDateLabel">Ngày đi – Ngày về</span>
+              <div id="flDatePicker"></div>
+              <input type="hidden" id="flDepart" name="depart">
+              <input type="hidden" id="flReturn" name="return">
+            </div>
+          </div>
+        </div>
+
+        <div class="fl-multi" id="flMulti" hidden>
+          <div class="fl-legs-form" id="flLegsForm"></div>
+          <div class="fl-multi-bar">
+            <button class="btn btn-ghost btn-sm" type="button" id="flAddLeg">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Thêm chặng</span>
+            </button>
+            <span class="fine" id="flLegCount"></span>
+          </div>
+        </div>
+
+        <div class="fl-form-foot">
+          <div class="fl-opts">
+            <label class="fl-check"><input type="checkbox" id="flDirect" name="direct"><span>Chỉ bay thẳng</span></label>
+            <label class="fl-check" id="flFlexWrap"><input type="checkbox" id="flFlex" name="flex"><span>Linh hoạt ±3 ngày</span></label>
+            <label class="fl-check fl-check-agent" id="flAutoTravelokaWrap" hidden><input type="checkbox" id="flAutoTraveloka" checked><span>Tự cập nhật Traveloka</span></label>
+            <label class="fl-check fl-check-agent" id="flAutoVietjetWrap" hidden><input type="checkbox" id="flAutoVietjet" checked><span>Tự cập nhật Vietjet</span></label>
+          </div>
+          <button class="btn btn-primary fl-submit" type="submit" id="flSubmit">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Tìm vé rẻ nhất</span>
+          </button>
+        </div>
+        <p class="fl-form-msg" id="flFormMsg" role="alert"></p>
+      </form>
+
+      <div class="fl-compare" role="group" aria-labelledby="flCompareLabel">
+        <p class="fl-compare-label" id="flCompareLabel">So sánh ở trang khác, đã điền sẵn tuyến và ngày</p>
+        <div class="fl-compare-links">
+          <a class="btn btn-ghost btn-sm" id="flGoogle" href="https://www.google.com/travel/flights" target="_blank" rel="noopener"><span>Google Flights</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="flTraveloka" href="https://www.traveloka.com/vi-vn/flight" target="_blank" rel="noopener"><span>Traveloka</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="flVietjet" href="https://www.vietjetair.com/vi" target="_blank" rel="noopener"><span>Vietjet</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="flSky" href="https://www.skyscanner.com.vn/" target="_blank" rel="noopener"><span>Skyscanner</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="flKayak" href="https://www.kayak.com/flights" target="_blank" rel="noopener"><span>Kayak</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <button class="btn btn-ghost btn-sm fl-paste-trigger" id="flOpenPaste" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Thêm giá từ Traveloka/Vietjet/trang khác</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="fl-filter-bar" id="flFilterBar" aria-label="Bộ lọc và sắp xếp vé" hidden>
+        <div class="fl-filter-group" role="group" aria-label="Lọc theo giờ cất cánh">
+          <span class="fl-filter-label">Giờ cất cánh</span>
+          <div class="fl-chips">
+            <button class="chip fl-chip" type="button" data-dep-slot="morning" aria-pressed="false">Sáng 05–12</button>
+            <button class="chip fl-chip" type="button" data-dep-slot="afternoon" aria-pressed="false">Chiều 12–18</button>
+            <button class="chip fl-chip" type="button" data-dep-slot="evening" aria-pressed="false">Tối 18–24</button>
+            <button class="chip fl-chip" type="button" data-dep-slot="night" aria-pressed="false">Đêm 00–05</button>
+          </div>
+        </div>
+        <div class="fl-filter-group" role="group" aria-label="Lọc theo thời gian bay tối đa">
+          <span class="fl-filter-label">Thời gian bay tối đa</span>
+          <div class="fl-chips">
+            <button class="chip fl-chip" type="button" data-max-dur="0" aria-pressed="true">Tất cả</button>
+            <button class="chip fl-chip" type="button" data-max-dur="240" aria-pressed="false">≤ 4 giờ</button>
+            <button class="chip fl-chip" type="button" data-max-dur="480" aria-pressed="false">≤ 8 giờ</button>
+            <button class="chip fl-chip" type="button" data-max-dur="720" aria-pressed="false">≤ 12 giờ</button>
+          </div>
+        </div>
+        <div class="fl-filter-group" role="group" aria-label="Sắp xếp danh sách vé">
+          <span class="fl-filter-label">Sắp xếp</span>
+          <div class="fl-chips">
+            <button class="chip fl-chip" type="button" data-sort="price" aria-pressed="true">Rẻ nhất</button>
+            <button class="chip fl-chip" type="button" data-sort="duration" aria-pressed="false">Nhanh nhất</button>
+            <button class="chip fl-chip" type="button" data-sort="depart" aria-pressed="false">Cất cánh sớm nhất</button>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm fl-filter-reset" id="flFilterReset" type="button" hidden>Xoá lọc</button>
+      </div>
+
+      <div class="fl-guide" id="flGuide" hidden>
+        <h3 class="fl-h3">Bật tra giá trực tiếp</h3>
+        <p id="flGuideWhy">Phần tra giá cần máy chủ nhỏ đi kèm. Các nút so sánh bên trên vẫn dùng được ngay.</p>
+        <ol class="fl-steps">
+          <li>Đăng ký miễn phí tại <a href="https://www.travelpayouts.com/" target="_blank" rel="noopener">Travelpayouts</a>.</li>
+          <li>Trong mục chương trình (Programs), kết nối chương trình Aviasales.</li>
+          <li>Lấy API token ở trang <a href="https://www.travelpayouts.com/developers/api" target="_blank" rel="noopener">API của Travelpayouts</a>.</li>
+          <li>Chép <code>.env.example</code> thành <code>.env</code> cạnh <code>index.html</code>, dán <code>TRAVELPAYOUTS_TOKEN=token_của_bạn</code>.</li>
+          <li>Chạy <code>node server.mjs</code> rồi mở <code>http://localhost:5173</code>.</li>
+        </ol>
+      </div>
+
+      <div class="fl-results" id="flResults" hidden>
+        <p class="fl-status" id="flStatus" role="status" aria-live="polite"></p>
+        <p class="fl-live-status" id="flLiveStatus" role="status" aria-live="polite" hidden></p>
+        <div class="fl-agent-status-wrap" id="flAgentStatus" role="status" aria-live="polite" hidden></div>
+        <p class="fl-agent-cost fine num" id="flAgentCost" hidden></p>
+        <div class="fl-grid" id="flGrid">
+          <div class="fl-best" id="flBest"></div>
+          <div class="fl-cal-wrap">
+            <div class="fl-sub-head">
+              <h3 class="fl-h3" id="flCalTitle">Lịch giá</h3>
+              <p class="fine" id="flCalNote"></p>
+            </div>
+            <ol class="fl-cal" id="flCal" aria-labelledby="flCalTitle"></ol>
+          </div>
+          <div class="fl-list-wrap">
+            <h3 class="fl-h3" id="flListTitle">Các vé khác</h3>
+            <ol class="fl-list" id="flList" aria-labelledby="flListTitle"></ol>
+          </div>
+        </div>
+        <div class="fl-multi-res" id="flMultiRes" hidden></div>
+        <p class="fl-note" id="flNote">Giá trực tiếp lấy từ Google Flights (nguồn không chính thức, chỉ dùng cá nhân); lịch giá và gợi ý ngày gần nhất lấy từ Aviasales (48 giờ gần nhất). Google Flights thường thiếu giá khuyến mãi của hãng giá rẻ (Vietjet…); kiểm tra thêm Traveloka/Vietjet rồi dán vào đây. Giá cho 1 người lớn, chưa chắc gồm hành lý ký gửi; hãy xác nhận ở trang đặt vé.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tracker-section" id="so-sanh-gia" aria-labelledby="ptTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="ptTitle">Theo dõi và so sánh giá.</h2>
+          <p class="section-sub" id="ptSub">So sánh giá theo ngày đi giữa Google Flights, Traveloka, Aviasales và giá bạn tự ghi nhận cho tuyến <span class="num" id="ptRouteLabel">HAN → TPE</span>.</p>
+        </div>
+        <div class="pt-head-actions">
+          <button class="btn btn-primary btn-sm" type="button" id="ptTrackBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Cập nhật giá Aviasales</span>
+          </button>
+          <p class="fine pt-last-checked" id="ptLastChecked" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="pt-check-bar" role="group" aria-labelledby="ptCheckLabel">
+        <p class="pt-check-label" id="ptCheckLabel">Kiểm tra ở trang khác (HAN → TPE, 24/02 – 03/03/2027)</p>
+        <div class="pt-check-links">
+          <a class="btn btn-ghost btn-sm" id="ptLinkTraveloka" href="https://www.traveloka.com/vi-vn/flight/fullsearch?ap=HAN.TPE&dt=24-02-2027.03-03-2027&ps=1.0.0&sc=ECONOMY" target="_blank" rel="noopener"><span>Traveloka</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="ptLinkTrip" href="https://vn.trip.com/flights/" target="_blank" rel="noopener"><span>Trip.com</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="ptLinkVietjet" href="https://www.vietjetair.com/vi" target="_blank" rel="noopener"><span>Vietjet</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="ptLinkVna" href="https://www.vietnamairlines.com/vn/vi/home" target="_blank" rel="noopener"><span>Vietnam Airlines</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="ptLinkGoogle" href="https://www.google.com/travel/flights?q=Flights%20from%20HAN%20to%20TPE%20on%202027-02-24%20through%202027-03-03&hl=vi&curr=VND" target="_blank" rel="noopener"><span>Google Flights</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+          <a class="btn btn-ghost btn-sm" id="ptLinkSky" href="https://www.skyscanner.com.vn/transport/flights/han/tpe/270224/270303/" target="_blank" rel="noopener"><span>Skyscanner</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        </div>
+      </div>
+
+      <!-- Biểu đồ 1: Giá theo ngày đi -->
+      <article class="pt-card" aria-labelledby="ptChart1Title">
+        <div class="pt-card-head">
+          <div>
+            <h3 class="pt-h3" id="ptChart1Title">Giá theo ngày đi</h3>
+            <p class="fine" id="ptChart1Sub">Dùng giá mới nhất của từng nguồn cho mỗi ngày. Bấm một ngày để xem biến động theo thời gian bên dưới.</p>
+          </div>
+          <div class="pt-controls">
+            <div class="pt-seg" role="group" aria-label="Loại vé trên biểu đồ">
+              <button class="btn btn-ghost btn-sm" type="button" data-pt-trip="roundtrip" aria-pressed="true">Khứ hồi</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-pt-trip="oneway" aria-pressed="false">Một chiều</button>
+            </div>
+            <label class="pt-month-wrap">
+              <span class="visually-hidden">Chọn tháng</span>
+              <select id="ptMonth" aria-label="Chọn tháng đi"></select>
+            </label>
+            <button class="btn btn-ghost btn-sm" type="button" id="ptToggleTable1" aria-expanded="false" aria-controls="ptTable1Wrap">Xem dạng bảng</button>
+          </div>
+        </div>
+
+        <div class="pt-legend" id="ptLegend1" aria-label="Chú giải nguồn giá"></div>
+
+        <div class="pt-chart-stage" id="ptChart1Stage">
+          <div class="pt-svg-wrap" id="ptChart1Host" tabindex="0" role="region" aria-label="Biểu đồ giá vé theo ngày đi. Dùng phím mũi tên trái, phải để xem từng ngày; nhấn Enter để chọn ngày xem lịch sử."></div>
+          <div class="pt-tooltip" id="ptTip1" role="status" aria-live="polite" hidden></div>
+        </div>
+        <p class="fine pt-empty-msg" id="ptChart1Empty" hidden></p>
+
+        <div class="pt-table-wrap" id="ptTable1Wrap" hidden>
+          <table class="pt-table">
+            <thead>
+              <tr>
+                <th scope="col">Ngày đi</th>
+                <th scope="col">Google Flights</th>
+                <th scope="col">Traveloka</th>
+                <th scope="col">Aviasales</th>
+                <th scope="col">Hãng / Khác</th>
+              </tr>
+            </thead>
+            <tbody id="ptTable1Body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Biểu đồ 2: Giá thay đổi theo thời gian -->
+      <article class="pt-card pt-card-history" id="ptChart2Card" aria-labelledby="ptChart2Title">
+        <div class="pt-card-head">
+          <div>
+            <h3 class="pt-h3" id="ptChart2Title">Giá thay đổi theo thời gian</h3>
+            <p class="fine" id="ptChart2Sub">Ngày đi đang chọn: <strong class="num" id="ptFocusDayLabel">24/02/2027</strong></p>
+          </div>
+          <div class="pt-controls" id="ptChart2Controls" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" id="ptToggleTable2" aria-expanded="false" aria-controls="ptTable2Wrap">Xem dạng bảng</button>
+          </div>
+        </div>
+
+        <p class="fine pt-history-note" id="ptChart2Empty" hidden></p>
+
+        <div id="ptChart2Body" hidden>
+          <div class="pt-legend" id="ptLegend2" aria-label="Chú giải nguồn giá theo thời gian"></div>
+          <div class="pt-chart-stage" id="ptChart2Stage">
+            <div class="pt-svg-wrap" id="ptChart2Host" tabindex="0" role="region" aria-label="Biểu đồ biến động giá theo thời gian. Dùng phím mũi tên trái, phải để xem từng lượt kiểm tra."></div>
+            <div class="pt-tooltip" id="ptTip2" role="status" aria-live="polite" hidden></div>
+          </div>
+          <div class="pt-table-wrap" id="ptTable2Wrap" hidden>
+            <table class="pt-table">
+              <thead>
+                <tr>
+                  <th scope="col">Thời điểm kiểm tra</th>
+                  <th scope="col">Google Flights</th>
+                  <th scope="col">Traveloka</th>
+                  <th scope="col">Aviasales</th>
+                  <th scope="col">Hãng / Khác</th>
+                </tr>
+              </thead>
+              <tbody id="ptTable2Body"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- Form thêm giá thủ công + danh sách đã nhập -->
+      <div class="pt-manual-grid">
+        <form class="pt-card pt-manual-form" id="ptManualForm" novalidate aria-labelledby="ptFormTitle">
+          <div class="pt-form-head">
+            <h3 class="pt-h3" id="ptFormTitle">Thêm giá bạn thấy</h3>
+            <button class="btn btn-ghost btn-sm" type="button" id="ptOpenBulkPaste">Dán nhiều chuyến</button>
+          </div>
+          <div class="pt-form-fields">
+            <label class="fl-field">
+              <span class="fl-label">Nguồn</span>
+              <select id="ptSource" name="source">
+                <option value="traveloka">Traveloka</option>
+                <option value="tripcom">Trip.com</option>
+                <option value="vietjet">Vietjet</option>
+                <option value="vna">Vietnam Airlines</option>
+                <option value="other">Khác</option>
+              </select>
+            </label>
+            <label class="fl-field">
+              <span class="fl-label">Giá (VND)</span>
+              <input type="number" id="ptPrice" name="price" min="100000" max="100000000" step="1000" required placeholder="4500000" inputmode="numeric">
+            </label>
+            <label class="fl-field">
+              <span class="fl-label">Ngày đi</span>
+              <input type="date" id="ptDepart" name="depart_date" value="2027-02-24" required>
+            </label>
+            <label class="fl-field">
+              <span class="fl-label">Ngày về <span class="fine">(bỏ trống = một chiều)</span></span>
+              <input type="date" id="ptReturn" name="return_date" value="2027-03-03">
+            </label>
+            <label class="fl-field">
+              <span class="fl-label">Hãng bay <span class="fine">(tuỳ chọn)</span></span>
+              <input type="text" id="ptAirline" name="airline" maxlength="80" placeholder="VietJet Air, EVA Air…">
+            </label>
+            <label class="fl-field">
+              <span class="fl-label">Liên kết <span class="fine">(tuỳ chọn, http/https)</span></span>
+              <input type="url" id="ptLink" name="link" placeholder="https://www.traveloka.com/...">
+            </label>
+            <label class="fl-field pt-field-full">
+              <span class="fl-label">Ghi chú <span class="fine">(tối đa 120 ký tự)</span></span>
+              <input type="text" id="ptNote" name="note" maxlength="120" placeholder="Bay thẳng, chưa gồm hành lý ký gửi…">
+            </label>
+          </div>
+          <div class="pt-form-foot">
+            <button class="btn btn-primary btn-sm" type="submit" id="ptSubmitBtn">Lưu giá</button>
+            <p class="fine pt-form-msg" id="ptFormMsg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+
+        <div class="pt-card pt-manual-list-card" aria-labelledby="ptListTitle">
+          <div class="pt-form-head">
+            <h3 class="pt-h3" id="ptListTitle">Giá bạn đã nhập</h3>
+            <span class="fine num" id="ptManualCount">0 mục</span>
+          </div>
+          <p class="fine" id="ptStorageMode"></p>
+          <ul class="pt-manual-list" id="ptManualList"></ul>
+          <p class="fine pt-empty-msg" id="ptManualEmpty">Chưa có giá nào bạn tự nhập cho tuyến này.</p>
+        </div>
+      </div>
+
+      <p class="fl-note pt-honest-note">Giá Aviasales là giá từ lượt tìm của người dùng trong 48 giờ qua; giá Google Flights lấy trực tiếp khi tra cứu; giá từ Traveloka, Trip.com và các hãng khác do bạn tự nhập. Đường đứt quãng thể hiện ngày chưa có dữ liệu (không nội suy).</p>
+    </div>
+  </section>
+
+  <section class="section moments-section" id="khoanh-khac" aria-labelledby="momentsTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="momentsTitle">Khoảnh khắc của bạn.</h2>
+          <p class="section-sub">Một tấm ảnh, một dòng ghi chú. Lưu ngay trên máy này.</p>
+        </div>
+        <div class="moment-tools">
+          <button class="btn btn-ghost btn-sm" type="button" id="exportBtn">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Xuất sao lưu</span>
+          </button>
+          <label class="btn btn-ghost btn-sm file-btn">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span>Nhập sao lưu</span>
+            <input type="file" id="importInput" accept="application/json,.json" class="visually-hidden">
+          </label>
+        </div>
+      </div>
+      <ol class="strip" id="strip" aria-label="Khoảnh khắc, mới nhất trước"></ol>
+    </div>
+  </section>
+
+  <section class="section places-section" id="dia-diem" aria-labelledby="placesTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="placesTitle">Những nơi muốn đến.</h2>
+          <p class="section-sub" id="placesCount" role="status"></p>
+        </div>
+        <label class="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="visually-hidden">Tìm địa điểm</span>
+          <input type="search" id="search" placeholder="Tìm địa điểm" autocomplete="off" enterkeyhint="search">
+        </label>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Lọc theo loại"></div>
+      <ul class="grid" id="grid"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <span class="wordmark wordmark-sm" aria-hidden="true">ghim<span class="wordmark-dot">.</span></span>
+    <p>Ảnh: Wikimedia Commons (giấy phép mở). <a href="credits.html">Tác giả và giấy phép</a></p>
+  </div>
+</footer>
+
+<noscript><p class="noscript">Trang này cần JavaScript để hiện bản đồ, địa điểm và khoảnh khắc.</p></noscript>
+
+<!-- Nút chụp: luôn trong tầm ngón cái trên điện thoại -->
+<label class="shutter" id="shutter">
+  <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>
+  <span class="shutter-label">Chụp khoảnh khắc</span>
+  <input type="file" id="captureInput" accept="image/*" capture="environment" class="visually-hidden">
+</label>
+
+<!-- Thẻ chi tiết địa điểm -->
+<dialog class="sheet" id="placeDialog" aria-labelledby="pdTitle">
+  <div class="sheet-body" id="placeBody"></div>
+</dialog>
+
+<!-- Soạn khoảnh khắc -->
+<dialog class="sheet" id="composeDialog" aria-labelledby="cmTitle">
+  <form class="sheet-body compose" id="composeForm" method="dialog" novalidate>
+    <div class="sheet-bar">
+      <h2 class="sheet-title" id="cmTitle">Khoảnh khắc mới</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Huỷ">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="compose-photo"><img id="cmPreview" alt="Ảnh vừa chọn"></div>
+    <label class="field">
+      <span class="field-label">Ghi chú</span>
+      <input type="text" id="cmNote" name="note" maxlength="80" placeholder="Một dòng thôi" aria-describedby="cmCount" autocomplete="off" enterkeyhint="done">
+      <span class="field-hint" id="cmCount" aria-live="polite">0/80</span>
+    </label>
+    <label class="field">
+      <span class="field-label">Ở đâu</span>
+      <select id="cmPlace" name="place"></select>
+    </label>
+    <div class="locate-row">
+      <button class="btn btn-ghost btn-sm" type="button" id="cmLocate">
+        <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg><span>Dùng vị trí của tôi</span>
+      </button>
+      <p class="fine" id="cmLocStatus" role="status"></p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="submit" id="cmSave">Lưu khoảnh khắc</button>
+      <button class="btn btn-ghost" type="button" data-close>Huỷ</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Xem khoảnh khắc -->
+<dialog class="sheet" id="momentDialog" aria-labelledby="mvTitle">
+  <div class="sheet-body" id="momentBody"></div>
+</dialog>
+
+<!-- Dán kết quả từ trang khác -->
+<dialog class="sheet fl-paste-dialog" id="flPasteDialog" aria-labelledby="flPasteTitle">
+  <div class="sheet-body fl-paste-body">
+    <div class="sheet-bar">
+      <h2 class="sheet-title" id="flPasteTitle">Dán kết quả từ trang khác</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Đóng">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="sheet-pad">
+      <div class="fl-paste-src-row">
+        <label class="fl-label" for="flPasteSource">Nguồn</label>
+        <select id="flPasteSource">
+          <option value="Traveloka">Traveloka</option>
+          <option value="Vietjet">Vietjet</option>
+          <option value="Vietnam Airlines">Vietnam Airlines</option>
+          <option value="Trip.com">Trip.com</option>
+          <option value="Khác">Khác</option>
+        </select>
+      </div>
+      <ol class="fl-paste-steps">
+        <li>
+          <span>Mở sẵn tìm kiếm trên trang đặt vé:</span>
+          <a class="btn btn-ghost btn-sm fl-paste-open" id="flPasteOpenLink" href="https://www.traveloka.com/vi-vn/flight" target="_blank" rel="noopener">
+            <span id="flPasteOpenLabel">Mở Traveloka</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+        </li>
+        <li>Trên trang kết quả, bấm <kbd>Ctrl+A</kbd> rồi <kbd>Ctrl+C</kbd> để sao chép văn bản.</li>
+        <li>Dán vào ô bên dưới, kiểm tra hoặc sửa bảng xem trước rồi bấm <strong>Thêm vào so sánh</strong>.</li>
+      </ol>
+      <details class="fl-bm-box">
+        <summary>Tuỳ chọn: bookmarklet sao chép nhanh 1 bấm</summary>
+        <p class="fine">Kéo nút sau lên thanh dấu trang trình duyệt. Khi đang xem trang kết quả, bấm vào để sao chép toàn bộ chữ trang (không gửi đi đâu):</p>
+        <div class="fl-bm-actions">
+          <a class="btn btn-ghost btn-sm" id="flBookmarklet" href="javascript:navigator.clipboard.writeText(document.body.innerText).then(()=>alert('Đã sao chép, quay lại ghim. và dán'))">Chép chữ trang cho ghim.</a>
+          <button class="btn btn-ghost btn-sm" type="button" id="flCopyBookmarklet">Sao chép mã</button>
+        </div>
+      </details>
+      <label class="fl-field">
+        <span class="fl-label">Nội dung đã sao chép</span>
+        <textarea class="fl-paste-ta" id="flPasteInput" rows="6" placeholder="Dán toàn bộ chữ từ Traveloka, Vietjet, Trip.com… (Ctrl+V)"></textarea>
+      </label>
+      <div class="fl-paste-bar">
+        <button class="btn btn-ghost btn-sm" type="button" id="flPasteParse">Phân tích văn bản</button>
+        <p class="fine" id="flPasteStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="fl-paste-preview" id="flPastePreviewWrap" hidden>
+        <p class="fl-label">Các chuyến nhận diện được (sửa trực tiếp hoặc bỏ chọn dòng sai)</p>
+        <div class="fl-paste-table-wrap">
+          <table class="fl-paste-table">
+            <thead>
+              <tr>
+                <th scope="col">Chọn</th>
+                <th scope="col">Hãng bay</th>
+                <th scope="col">Đi</th>
+                <th scope="col">Đến</th>
+                <th scope="col">+Ngày</th>
+                <th scope="col">Phút</th>
+                <th scope="col">Dừng</th>
+                <th scope="col">Giá (VND)</th>
+              </tr>
+            </thead>
+            <tbody id="flPasteTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" type="button" id="flPasteSave" disabled>Thêm vào so sánh</button>
+      <button class="btn btn-ghost" type="button" data-close>Huỷ</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/world.js"></script>
+<script src="data/credits.js"></script>
+<script src="data/places-vi.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/app.js"></script>
+<script src="js/datepicker.js"></script>
+<script src="js/paste-parser.js"></script>
+<script src="js/flights.js"></script>
+<script src="js/price-tracker.js"></script>
+</body>
+</html>

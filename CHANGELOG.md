@@ -1,0 +1,21 @@
+# CHANGELOG — ghim.
+
+Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản = một git tag `vX.Y.Z`.
+Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
+
+## [Chưa phát hành]
+- (ghi việc đang làm ở nhánh `dev` vào đây)
+
+## [0.5.0] — 2026-12-06 · Mốc đầu tiên trong git
+Tổng hợp mọi thứ đã làm từ 04/12 đến 06/12/2026.
+
+### Giá vé tốt hơn
+- Nguồn Google Flights chính đổi sang thư viện `fli` (punitarani/fli): 15 chuyến/ngày cho HAN→TPE (trước ~6), có đủ Vietjet bay thẳng.
+- Lịch giá đủ mọi ngày trong tháng (`/api/live/dates`), cả một chiều và khứ hồi theo số đêm; `fast-flights` giữ làm dự phòng.
+- Nút "Xem và đặt" mở **đúng chuyến** trên Google Flights (trang tóm tắt hành trình + giá), không còn mở trang tìm chung.
+
+### Đã có từ trước (chưa có tag)
+- **0.4 · Theo dõi giá** — `js/price-tracker.js`: biểu đồ giá theo ngày đi và theo thời gian, nhiều nguồn, bảng số liệu; lưu `data/price-history.json`; `track.mjs`; dán giá Traveloka/Vietjet; khung tự cập nhật Traveloka/Vietjet qua trình duyệt (đang tắt, `TRAVELOKA_AGENT=0`).
+- **0.3 · Vé máy bay** — `server.mjs` (Travelpayouts/Aviasales, token trong `.env`), tìm tự do mọi điểm đi/đến, nhiều chặng, bộ chọn ngày kiểu Việt Nam (ngày/tháng), giờ bay, bộ lọc, sắp xếp, nguồn Google Flights trực tiếp (`live/live_flights.py`).
+- **0.2 · Bản đồ + Locket** — `index.html`, Leaflet + OpenStreetMap, ghim địa điểm Đài Bắc/Tân Bắc, lịch trình theo ngày 24/02–03/03/2027, khoảnh khắc ảnh lưu IndexedDB; dữ liệu `data/world.js` mở rộng ra thế giới được.
+- **0.1 · Ý tưởng** — `taipei-gallery.html` (bản gốc, giữ nguyên), 33 ảnh Wikimedia Commons có ghi công (`credits.html`).

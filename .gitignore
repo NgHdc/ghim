@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+live/.venv/
+live/__pycache__/
+data/price-history.json
+data/price-history.mock.json
+data/agent-runs.json
+data/agent-runs.mock.json
+.playwright-mcp/
+dist/
+.firebase/

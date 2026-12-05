@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tác giả và giấy phép ảnh · ghim.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .credits { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+  .credits h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); margin: 0 0 8px; overflow-wrap: break-word; }
+  .credits > p { color: var(--ink-soft); margin: 0 0 32px; }
+  .credits ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .credits li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
+  .credits img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; background: var(--paper-sunk); }
+  .credits b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+  .credits small { color: var(--ink-soft); font-size: var(--text-sm); }
+  .credits a { color: var(--accent-deep); }
+  .credits a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="credits">
+  <p><a href="index.html">Về trang chính</a></p>
+  <h1>Tác giả và giấy phép ảnh</h1>
+  <p>Ảnh địa điểm lấy từ Wikimedia Commons theo giấy phép mở (CC0, CC BY, CC BY-SA, phạm vi công cộng). Ảnh tham chiếu của một số tiệm nhỏ nằm ở trang gốc, có liên kết trong từng địa điểm.</p>
+  <ul id="list"></ul>
+</main>
+<script src="data/credits.js"></script>
+<script>
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('list').innerHTML = (window.CREDITS || []).map((c) =>
+    `<li><img src="assets/img/${esc(c.file)}" alt="" loading="lazy"><div><b>${esc(c.title.replace(/\.jpe?g$/i, ''))}</b><small>${esc(c.by || 'Không rõ tác giả')}, ${esc(c.licence)}. <a href="${esc(c.page)}" target="_blank" rel="noopener">Trang ảnh gốc</a></small></div></li>`
+  ).join('');
+</script>
+</body>
+</html>
