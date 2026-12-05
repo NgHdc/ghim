@@ -76,6 +76,7 @@
 .fl-check input { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
 .fl-submit { width: 100%; }
 .fl-submit[hidden] { display: none; }
+.fl-note[hidden] { display: none; }
 .fl-form-msg { font-size: var(--text-sm); color: var(--accent-deep); font-weight: 500; }
 .fl-form-msg:empty { display: none; }
 
@@ -432,4 +433,10 @@
   .fl-day, .fl-item, .fl-best-card, .fl-form, .fl-suggest, .fl-mleg { border: 1px solid CanvasText; }
   .fl-day.is-cheap { border: 3px solid Highlight; }
   .fl-day[aria-pressed="true"], .fl-opt.is-active { outline: 2px solid CanvasText; outline-offset: 2px; }
+}
+.fl-static-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: 1rem 0;
 }

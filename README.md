@@ -1,5 +1,18 @@
 # ghim. — Sổ tay du lịch cá nhân
 
+## Đưa lên Firebase
+
+1. Cài Firebase CLI bằng `npm install -g firebase-tools`, rồi chạy `firebase login`.
+2. Tạo một project trong Firebase Console và bật Hosting. Sửa project ID trong `.firebaserc` và `projectId` ở `.github/workflows/firebase-deploy.yml` (giá trị `ghim-travel` hiện là chỗ giữ chỗ).
+3. Chạy `npm run build && firebase deploy --only hosting`. Bản tĩnh trong `dist/` chỉ chứa các trang, CSS, JavaScript, ảnh và dữ liệu công khai; không chứa máy chủ hay dữ liệu giá riêng.
+4. Để GitHub Actions tự triển khai, tạo service account có quyền Firebase Hosting cho project, lưu JSON key vào secret `FIREBASE_SERVICE_ACCOUNT_GHIM` của repo `NgHdc/ghim`. Push lên `main` triển khai live; push lên `dev` tạo preview channel `next` hết hạn sau 7 ngày. Cần sửa project ID trong workflow cùng lúc với `.firebaserc`.
+
+Trên Firebase, form vé mở tìm kiếm theo tuyến/ngày ở Google Flights, Skyscanner và Traveloka. Nút Vietjet tìm chuyến Vietjet theo tuyến/ngày qua Google Flights vì trang Vietjet chưa có liên kết tìm kiếm điền sẵn được xác minh; liên kết Vietjet chính thức vẫn ở hàng so sánh. Giá nhập tay và biểu đồ nằm trong trình duyệt của từng thiết bị.
+
+## Chạy trên máy
+
+Chạy `npm run dev` để có đầy đủ API vé, giá trực tiếp và chức năng lưu giá trên máy chủ. Các nguồn giá cần token và dịch vụ Python như hướng dẫn bên dưới. Để xem đúng bản Firebase ở máy cá nhân, chạy `npm run build` rồi `npm run serve:static` và mở `http://localhost:5187`.
+
 **ghim.** là một trang web sổ tay du lịch cá nhân (mặc định mở chuyến đi **Đài Loan, 24/02 – 03/03/2027**), gồm:
 
 - **Bản đồ & lịch trình theo ngày** (Leaflet): xem đường đi từng ngày và lọc địa điểm theo danh mục.

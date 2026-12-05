@@ -4,7 +4,9 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
-- (ghi việc đang làm ở nhánh `dev` vào đây)
+- Bản tĩnh cho Firebase Hosting: bản đồ, lịch trình, ảnh, khoảnh khắc và giá lưu trên trình duyệt.
+- Tìm vé ở bản tĩnh mở sẵn Google Flights, Skyscanner, Traveloka và Vietjet theo tuyến/ngày; gợi ý địa điểm dùng dữ liệu tiếng Việt khi thiếu API.
+- Thêm script build có tự kiểm dữ liệu riêng, máy chủ thử bản tĩnh, số phiên bản chân trang và quy trình deploy main/dev.
 
 ## [0.5.0] — 2026-12-06 · Mốc đầu tiên trong git
 Tổng hợp mọi thứ đã làm từ 04/12 đến 06/12/2026.
