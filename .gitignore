@@ -8,6 +8,8 @@ data/price-history.json
 data/price-history.mock.json
 data/agent-runs.json
 data/agent-runs.mock.json
+data/worker-runs.json
+data/worker.lock
 .playwright-mcp/
 dist/
 .firebase/

@@ -1,6 +1,12 @@
 // Một lần dò API dùng chung cho mọi phần của trang.
 window.GhimApi = (() => {
   let pending;
+  let publicPending;
+  function publicPrices() {
+    if (!publicPending) publicPending = fetch('data/public-prices.json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).catch(() => null);
+    return publicPending;
+  }
   function detect() {
     if (!pending) {
       pending = (async () => {
@@ -18,5 +24,5 @@ window.GhimApi = (() => {
     }
     return pending;
   }
-  return { detect };
+  return { detect, publicPrices };
 })();

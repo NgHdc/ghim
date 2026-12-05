@@ -1,5 +1,15 @@
 # ghim. — Sổ tay du lịch cá nhân
 
+## Cập nhật giá lên web
+
+Máy của bạn → Google Flights / Aviasales / các nguồn được bật → `data/public-prices.json` → Firebase Hosting → người xem. Web công khai không có backend.
+
+- Chạy tay không đăng: `npm run update-prices:dry` hoặc `npm run update-prices -- --no-deploy`.
+- Chạy tay và đăng: `npm run update-prices` (cần Firebase CLI đã đăng nhập). Worker chạy `npm run build` trước khi deploy Hosting.
+- Bật lịch 07:30 và 19:30: chạy PowerShell `scripts/install-schedule.ps1`; tắt lịch: `scripts/uninstall-schedule.ps1`. Các script chỉ cài hoặc gỡ tác vụ khi bạn tự chạy.
+- Máy cần bật và có mạng lúc chạy; Task Scheduler sẽ chạy bù khi mở máy. Nếu máy tắt, web tiếp tục hiện dữ liệu cũ và báo giờ cập nhật.
+- Google Flights lấy qua thư viện không chính thức `fli`; worker giãn cách ít nhất 3 giây giữa lượt gọi và giới hạn 15 lượt mỗi lần chạy.
+
 ## Đưa lên Firebase
 
 1. Cài Firebase CLI bằng `npm install -g firebase-tools`, rồi chạy `firebase login`.

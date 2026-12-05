@@ -1,0 +1,13 @@
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('C:/Users/Admin/AppData/Local/Temp/claude/s/419281002577/scratchpad/pw/node_modules/playwright-core');
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('response', r => { if (r.status() === 404) errors.push(`404 ${r.url()}`); });
+await page.goto('http://127.0.0.1:5185', { waitUntil: 'networkidle' });
+const result = { workerButton: await page.locator('#flWorkerRun').isVisible(), workerLast: await page.locator('#flWorkerLast').textContent(), errors };
+console.log(JSON.stringify(result));
+await browser.close();

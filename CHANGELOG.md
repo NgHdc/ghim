@@ -4,7 +4,7 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
-- (ghi việc đang làm ở nhánh `dev` vào đây)
+- Thêm bộ cập nhật giá trên máy, JSON công khai cho Firebase Hosting, lịch chạy tùy chọn và giao diện tĩnh hiện chuyến bay, lịch giá, biểu đồ.
 
 ## [0.6.0] — 2026-12-06 · Lên mạng: https://ghim-travel.web.app
 - Deploy Firebase Hosting, site `ghim-travel` (project `cineview-wq8bx`).

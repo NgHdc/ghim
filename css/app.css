@@ -555,3 +555,6 @@ ol, ul { list-style: none; margin: 0; padding: 0; }
 
 /* Bản đồ OSM nhuộm ấm cho hợp giấy */
 .map-tiles { filter: sepia(0.22) saturate(0.75) contrast(0.96); }
+.fl-public-card { padding: 1rem; margin: .7rem 0; border: 1px solid var(--border, #ddd); border-radius: 12px; line-height: 1.8; }
+.fl-public-card .btn { margin-left: .6rem; }
+.fl-public-best { padding: .7rem 1rem; background: #fff4d9; border-radius: 10px; }
