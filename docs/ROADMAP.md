@@ -9,7 +9,7 @@ Cách làm từng đợt: xem `docs/RELEASE.md`. C = Claude (điều phối, rev
 | 0.6.0 | 15/12/2026 | Đưa lên mạng, chia sẻ được |
 | 0.7.0 | 05/01/2027 | Locket thật trên điện thoại (chụp ảnh, ghim, dùng offline) |
 | 0.8.0 | 19/01/2027 | Giá vé tự động (Traveloka/Vietjet, báo giá giảm) |
-| 0.9.0 | 05/02/2027 | Chia sẻ khoảnh khắc với bạn bè, hoàn thiện giao diện |
+| 0.9.0 | 05/02/2027 | Chia sẻ khoảnh khắc với bạn bè (không cần đăng nhập), hoàn thiện giao diện |
 | 1.0.0 | 15/02/2027 | Đóng băng, mang theo chuyến đi |
 | 1.0.x | 24/02–03/03 | Chỉ sửa lỗi gấp trong chuyến đi |
 | 1.1+ | sau chuyến | Mở rộng thế giới (Nhật trước), album sau chuyến |
@@ -48,7 +48,7 @@ Bản tĩnh (không cần `server.mjs`) phải tự đứng được: bản đ�
 ## 0.9.0 — Chia sẻ khoảnh khắc (→ 05/02)
 | Agent | Việc | File |
 |---|---|---|
-| X | Đăng nhập Google, lưu ảnh lên Storage, album chia sẻ bằng link chỉ xem; quy tắc bảo mật chỉ chủ sở hữu ghi | `js/cloud.js`, `firestore.rules`, `storage.rules` |
+| X | **Không bắt đăng nhập Google** (quyết định 06/12): người xem mở link là xem album, không cần tài khoản; chủ album dùng Firebase Anonymous Auth (máy tự nhận), thêm máy khác bằng mã ghép một lần; quy tắc Firestore/Storage chỉ chủ album được ghi | `js/cloud.js`, `firestore.rules`, `storage.rules` |
 | X | Hoàn thiện giao diện điện thoại, hiệu năng (ảnh nén, tải lười) | `css/`, `js/app.js` |
 | A | Chữ trong app, trang giới thiệu album | `index.html`, `docs/` |
 | C | Rà bảo mật (quy tắc Firebase, dữ liệu cá nhân), phát hành | — |
