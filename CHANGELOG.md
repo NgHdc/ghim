@@ -5,6 +5,7 @@ Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng;
 
 ## [Chưa phát hành]
 - Thêm bộ cập nhật giá trên máy, JSON công khai cho Firebase Hosting, lịch chạy tùy chọn và giao diện tĩnh hiện chuyến bay, lịch giá, biểu đồ.
+- Thêm backend Vercel để mọi người tự tìm vé và lịch giá trên web; chế độ cloud dùng chung logic Google Flights với bản máy, chỉ cho phép API đọc và giữ token Aviasales trên máy chủ.
 
 ## [0.6.0] — 2026-12-06 · Lên mạng: https://ghim-travel.web.app
 - Deploy Firebase Hosting, site `ghim-travel` (project `cineview-wq8bx`).

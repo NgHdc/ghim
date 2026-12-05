@@ -166,6 +166,16 @@ node track.mjs --mock
 
 ---
 
+## Backend trên Vercel
+
+`cloud/` là dự án Vercel riêng, Root Directory đặt là `cloud`. Python 3.12+, ASGI `app:app` khai báo trong `cloud/pyproject.toml`. Sau khi liên kết dự án Vercel, triển khai bằng `cd cloud && vercel deploy --prod`. Thêm biến môi trường `TRAVELPAYOUTS_TOKEN` trong Vercel Project Settings (Production) để bật giá Aviasales; token chỉ được gửi từ máy chủ đến Travelpayouts. URL API công khai được đặt trong `data/config.js` qua `GHIM_CONFIG.cloudApi`; đổi thành domain Vercel thực tế trước khi phát hành Firebase. Claude phụ trách deploy.
+
+Cloud chỉ có API đọc: tìm chuyến Google Flights, lịch giá, Aviasales và gợi ý sân bay. Dữ liệu giá tuyến theo dõi đã đăng vẫn ở `dist/data/public-prices.json`. Bản máy tiếp tục dùng API cùng origin và các thao tác cập nhật. Khi thiếu token Aviasales, cloud trả `no_token`; tìm Google Flights vẫn hoạt động. Kết quả tìm được cache một giờ, lịch giá sáu giờ trong instance và qua `Cache-Control` của CDN. Cache, giới hạn 20 lần tìm/10 phút/IP trong instance và timeout 25 giây là best effort trên môi trường serverless; instance khác không chia sẻ bộ nhớ.
+
+Trước khi mở cho công chúng, bật thêm một Vercel Firewall rate limit cho cả `/api/live/search` và `/api/live/dates` (gợi ý 20 request/10 phút/IP, trả 429), rồi theo dõi số lần gọi trong Vercel Dashboard. [Hobby cho phép một quy tắc rate limit mỗi dự án, cửa sổ tối đa 10 phút và 1 triệu request được phép mỗi tháng](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting). [Function Python với Fluid Compute mặc định có thời lượng tối đa 300 giây trên Hobby](https://vercel.com/docs/functions/configuring-functions/duration); mã này chủ động dừng từng lời gọi Google sau 25 giây. Không bật quy tắc Firewall bằng mã. Để tắt tìm vé cloud mà vẫn giữ trang Firebase, đặt `cloudApi: ''` trong `data/config.js`, build lại `dist/` và cập nhật Hosting; cũng có thể tắt deployment hoặc domain API trong Vercel. Các thư viện Google Flights dùng giao thức không chính thức nên có thể ngừng hoạt động khi nguồn thay đổi.
+
+Thử cục bộ: `cd cloud && ../live/.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 5183`; dùng bản build thử trỏ `GHIM_CONFIG.cloudApi` tới cổng 5183 và phục vụ `dist/` trên cổng 5187. Chạy `../live/.venv/Scripts/python -m unittest test_app` trong `cloud/` và `npm test` tại gốc dự án.
+
 ## Nguồn ảnh và bản quyền
 
 - Các ảnh địa phương trong `assets/img/` lấy từ **Wikimedia Commons** dưới giấy phép mở (CC0, CC BY, CC BY-SA). Thông tin đầy đủ về tác giả, giấy phép và liên kết gốc được lưu tại `assets/img/credits.json` (và hiển thị công khai ở trang `credits.html`).

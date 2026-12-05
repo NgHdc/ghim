@@ -190,7 +190,7 @@
 
   /* ---------- tải dữ liệu từ server ---------- */
   async function loadHistory() {
-    if (!(await window.GhimApi.detect())) {
+    if (!(await window.GhimApi.detect()) || window.GhimApi.mode === 'cloud') {
       state.hasServer = false;
       const doc = await window.GhimApi.publicPrices();
       const route = doc?.routes?.find(r => r.origin === state.origin && r.destination === state.destination);
@@ -210,7 +210,7 @@
     }
     try {
       const qs = new URLSearchParams({ origin: state.origin, destination: state.destination });
-      const res = await fetch(`api/prices/history?${qs}`, {
+      const res = await fetch(window.GhimApi.url(`api/prices/history?${qs}`), {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(8000)
       });
@@ -928,7 +928,7 @@
     el.trackBtn.disabled = true;
     el.lastChecked.textContent = 'Đang cập nhật giá Aviasales…';
     try {
-      const res = await fetch('api/prices/track', {
+      const res = await fetch(window.GhimApi.url('api/prices/track'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -1013,7 +1013,7 @@
     el.submitBtn.disabled = true;
     try {
       if (state.hasServer) {
-        const res = await fetch('api/prices/manual', {
+        const res = await fetch(window.GhimApi.url('api/prices/manual'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(payload),
@@ -1060,7 +1060,7 @@
     }
     if (!state.hasServer) return;
     try {
-      const res = await fetch(`api/prices/manual/${encodeURIComponent(id)}`, {
+      const res = await fetch(window.GhimApi.url(`api/prices/manual/${encodeURIComponent(id)}`), {
         method: 'DELETE',
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(8000)

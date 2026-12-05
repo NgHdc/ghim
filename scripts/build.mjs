@@ -13,6 +13,8 @@ await mkdir(join(dist, 'data'));
 for (const name of await readdir(join(root, 'data'))) {
   if (name.endsWith('.js')) await cp(join(root, 'data', name), join(dist, 'data', name));
 }
+// config.js chứa duy nhất URL API công khai; được quét token cùng toàn bộ dist ở cuối build.
+if (!(await readdir(join(dist, 'data'))).includes('config.js')) throw new Error('Thiếu data/config.js trong dist');
 for (const name of ['watchlist.json', 'public-prices.json']) {
   await cp(join(root, 'data', name), join(dist, 'data', name));
 }
