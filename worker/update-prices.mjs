@@ -75,7 +75,12 @@ async function acquire() {
 }
 async function command(program, cmdArgs) {
   return new Promise((resolve, reject) => {
-    const child = spawn(program, cmdArgs, { cwd: ROOT, stdio: 'inherit', shell: false });
+    // Node ≥ 18.20/20.12 trên Windows không cho spawn thẳng file .cmd (EINVAL): gọi qua cmd.exe.
+    // Tham số ở đây là hằng số trong code (không có dữ liệu người dùng).
+    const win = process.platform === 'win32' && /\.cmd$/i.test(program);
+    const child = win
+      ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', program, ...cmdArgs], { cwd: ROOT, stdio: 'inherit', shell: false })
+      : spawn(program, cmdArgs, { cwd: ROOT, stdio: 'inherit', shell: false });
     child.on('error', reject);
     child.on('exit', code => code === 0 ? resolve() : reject(new Error(`${program} kết thúc mã ${code}`)));
   });
@@ -203,8 +208,8 @@ export async function run() {
     log.status = 'ok';
     if (!noDeploy) {
       try {
-        await command(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build']);
-        await command(process.platform === 'win32' ? 'firebase.cmd' : 'firebase', ['deploy', '--only', 'hosting', '--project', 'cineview-wq8bx', '--non-interactive', '-m', `giá ${log.at}`]);
+        await command(process.execPath, [path.join(ROOT, 'scripts', 'build.mjs')]);
+        await command(process.platform === 'win32' ? 'firebase.cmd' : 'firebase', ['deploy', '--only', 'hosting', '--project', 'cineview-wq8bx', '--non-interactive', '-m', `gia-${log.at}`]);
         log.deploy = 'ok';
       } catch (e) { log.deploy = `error: ${e.code === 'ENOENT' ? 'Không tìm thấy firebase CLI trong PATH' : e.message}`; console.error(log.deploy); }
     }
