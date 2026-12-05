@@ -3087,7 +3087,7 @@
       }
     }
     if (el.autoTraveloka) el.autoTraveloka.checked = loadBoolPref(LS_AUTO_TRAVELOKA, true);
-    if (el.autoVietjet) el.autoVietjet.checked = loadBoolPref(LS_AUTO_VIETJET, true);
+    if (el.autoVietjet) el.autoVietjet.checked = loadBoolPref(LS_AUTO_VIETJET, false);
     applyCountryDefaults(pickCountry(), false);
     wire();
     setTripMode(saved && saved.tripMode ? saved.tripMode : 'round');
