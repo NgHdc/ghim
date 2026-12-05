@@ -1,0 +1,15 @@
+{
+  "hosting": {
+    "public": "dist",
+    "cleanUrls": true,
+    "ignore": [],
+    "rewrites": [{ "source": "/api/**", "destination": "/version.json" }],
+    "predeploy": "node scripts/build.mjs",
+    "headers": [
+      { "source": "/assets/img/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, immutable" }] },
+      { "source": "**/*.@(js|css)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] },
+      { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}
