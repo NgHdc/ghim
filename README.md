@@ -3,7 +3,7 @@
 ## Đưa lên Firebase
 
 1. Cài Firebase CLI bằng `npm install -g firebase-tools`, rồi chạy `firebase login`.
-2. Tạo một project trong Firebase Console và bật Hosting. Sửa project ID trong `.firebaserc` và `projectId` ở `.github/workflows/firebase-deploy.yml` (giá trị `ghim-travel` hiện là chỗ giữ chỗ).
+2. Trang chạy ở site Hosting `ghim-travel` (https://ghim-travel.web.app) trong project `cineview-wq8bx` (tài khoản đã hết hạn mức tạo project mới). Muốn chuyển sang project khác: sửa `.firebaserc`, `projectId` trong `.github/workflows/firebase-deploy.yml` và `hosting.site` trong `firebase.json`.
 3. Chạy `npm run build && firebase deploy --only hosting`. Bản tĩnh trong `dist/` chỉ chứa các trang, CSS, JavaScript, ảnh và dữ liệu công khai; không chứa máy chủ hay dữ liệu giá riêng.
 4. Để GitHub Actions tự triển khai, tạo service account có quyền Firebase Hosting cho project, lưu JSON key vào secret `FIREBASE_SERVICE_ACCOUNT_GHIM` của repo `NgHdc/ghim`. Push lên `main` triển khai live; push lên `dev` tạo preview channel `next` hết hạn sau 7 ngày. Cần sửa project ID trong workflow cùng lúc với `.firebaserc`.
 

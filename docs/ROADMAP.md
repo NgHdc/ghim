@@ -6,7 +6,7 @@ Cách làm từng đợt: xem `docs/RELEASE.md`. C = Claude (điều phối, rev
 | Đợt | Hạn | Chủ đề |
 |---|---|---|
 | 0.5.0 | 06/12/2026 ✅ | Mốc đầu tiên trong git (fli, link đúng chuyến, biểu đồ giá) |
-| 0.6.0 | 15/12/2026 | Đưa lên mạng, chia sẻ được |
+| 0.6.0 | 06/12/2026 ✅ | Đưa lên mạng, chia sẻ được |
 | 0.7.0 | 05/01/2027 | Locket thật trên điện thoại (chụp ảnh, ghim, dùng offline) |
 | 0.8.0 | 19/01/2027 | Giá vé tự động (Traveloka/Vietjet, báo giá giảm) |
 | 0.9.0 | 05/02/2027 | Chia sẻ khoảnh khắc với bạn bè (không cần đăng nhập), hoàn thiện giao diện |

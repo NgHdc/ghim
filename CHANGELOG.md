@@ -4,6 +4,10 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+- (ghi việc đang làm ở nhánh `dev` vào đây)
+
+## [0.6.0] — 2026-12-06 · Lên mạng: https://ghim-travel.web.app
+- Deploy Firebase Hosting, site `ghim-travel` (project `cineview-wq8bx`).
 - Bản tĩnh cho Firebase Hosting: bản đồ, lịch trình, ảnh, khoảnh khắc và giá lưu trên trình duyệt.
 - Tìm vé ở bản tĩnh mở sẵn Google Flights, Skyscanner, Traveloka và Vietjet theo tuyến/ngày; gợi ý địa điểm dùng dữ liệu tiếng Việt khi thiếu API.
 - Thêm script build có tự kiểm dữ liệu riêng, máy chủ thử bản tĩnh, số phiên bản chân trang và quy trình deploy main/dev.
