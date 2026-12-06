@@ -281,9 +281,9 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 ## js/datepicker.js (824 lines)
 - global window.createDatePicker
 
-## js/explore.js (256 lines)
+## js/explore.js (395 lines)
 
-## js/flights.js (3143 lines)
+## js/flights.js (3150 lines)
 - global window.GhimFlights
 
 ## js/my-places.js (75 lines)
@@ -335,7 +335,7 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - test "timeout giết đúng cây tiến trình đã mở"
 - test "Agy duration_seconds is retained as duration_ms for run records"
 
-## tests/explore.test.mjs (84 lines)
+## tests/explore.test.mjs (119 lines)
 - test "normalise strips Vietnamese marks including đ"
 - test "search ranks exact, prefix, then contains"
 - test "Vietnamese category and vegetarian keywords"
@@ -346,6 +346,9 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - test "dish words match Chinese shop names, not the wrong dish"
 - test "similar skips the origin chain and keeps one branch per chain"
 - test "similar infers the dish from the shop name when cuisine is missing"
+- test "browser notes script matches the JSON source exactly"
+- test "tea brands normalise Comebuy and rank the top eight"
+- test "popup escapes place data and includes ordering tip"
 
 ## tests/my-places.test.mjs (43 lines)
 - test "Google Maps parser accepts five coordinate link shapes and rejects bad links"

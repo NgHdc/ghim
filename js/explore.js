@@ -261,8 +261,9 @@
       }
       if (!mapLayers[cat]) mapLayers[cat] = root.L.layerGroup();
       mapLayers[cat].addTo(map);
-      if (cat === 'bubbletea' && teaItems.filter((item) => map.getBounds().contains(item.ll)).length < 20) {
-        map.fitBounds([[24.96, 121.43], [25.18, 121.68]], { padding: [24, 24], animate: false });
+      // Zoomed out (or looking elsewhere) the dots form one blob under the photo pins: zoom to central Taipei.
+      if (map.getZoom() < 13 || teaItems.filter((item) => map.getBounds().contains(item.ll)).length < 20) {
+        map.fitBounds([[25.01, 121.49], [25.07, 121.58]], { padding: [12, 12], animate: false });
       }
       rebuildMapLayer(cat);
       updateMapStatus();

@@ -11,4 +11,4 @@
 | T-017 | codex | done | v0.9.0 | T-016 | Explore — food suggestions first, search a place, similar places on the map, bubble-tea finder |  |
 | T-018 | codex | done | v0.9.0 | T-017 | User-added "want to go" places (on device + export/import) |  |
 | T-019 | agy | done | v0.9.0 | T-016 | Vietnamese notes for bubble-tea chains and Explore categories |  |
-| T-020 | codex | todo | v0.8.1 |  | Bubble-tea (and food) layer on the map for remote browsing |  |
+| T-020 | codex | done | v0.8.1 |  | Bubble-tea (and food) layer on the map for remote browsing |  |
