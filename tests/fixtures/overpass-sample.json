@@ -1,0 +1,14 @@
+{
+  "elements": [
+    {"type":"node","id":1,"lat":25.03333333,"lon":121.5654,"tags":{"name":"Noodle House","amenity":"restaurant","cuisine":"noodle; taiwanese","opening_hours":"Mo-Su 11:00-21:00","website":"https://example.org","diet:vegetarian":"yes"}},
+    {"type":"way","id":2,"center":{"lat":25.03340,"lon":121.56541},"tags":{"name":"Noodle House","amenity":"restaurant"}},
+    {"type":"node","id":3,"lat":25.04,"lon":121.55,"tags":{"name":"Tea Shop","shop":"beverages","brand":"Tea Shop"}},
+    {"type":"node","id":4,"lat":25.05,"lon":121.56,"tags":{"name":"Tea Cafe","amenity":"cafe","cuisine":"bubble_tea;dessert"}},
+    {"type":"node","id":5,"lat":25.06,"lon":121.57,"tags":{"name":"Temple","amenity":"place_of_worship","wikidata":"Q123"}},
+    {"type":"node","id":6,"lat":25.07,"lon":121.58,"tags":{"name":"Park","leisure":"park","wikidata":"Q456"}},
+    {"type":"node","id":7,"lat":25.08,"lon":121.59,"tags":{"amenity":"restaurant","cuisine":"taiwanese"}},
+    {"type":"node","id":8,"lat":25.09,"lon":121.60,"tags":{"name":"Record Store","shop":"music"}},
+    {"type":"node","id":9,"lat":25.10,"lon":121.61,"tags":{"name":"View","tourism":"viewpoint"}},
+    {"type":"node","id":10,"lat":25.11,"lon":121.62,"tags":{"name":"Bakery","shop":"bakery"}}
+  ]
+}
