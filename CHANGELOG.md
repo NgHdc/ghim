@@ -4,6 +4,8 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+
+## [0.8.1] — 2026-12-06 · Trà sữa trên bản đồ
 - Thêm lớp bản đồ toàn bộ quán trà sữa và quán ăn, lọc chuỗi trà sữa, mẹo gọi món và bảng độ ngọt/đá để xem từ xa.
 
 ## [0.8.0] — 2026-12-06 · Nhờ agent tìm vé, ăn gì đi đâu
