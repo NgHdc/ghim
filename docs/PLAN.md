@@ -11,14 +11,14 @@ Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 | T1 | X ✅ | Backend Vercel `cloud/` (fli + Aviasales, CORS, cache, giới hạn lượt), frontend tự chọn API: máy → Vercel → tĩnh | — | test xanh, chụp màn hình, báo cáo `docs/codex-cloud-report.md` |
 | T2 | A ✅ | `docs/HUONG-DAN.md`: hướng dẫn cho người xem web (tìm vé, đọc giá, giới hạn) và cho chủ máy (`chay-ghim.cmd`, đăng giá lên web, dán giá Traveloka), hỏi đáp | — (chạy song song T1, worktree riêng) | file tiếng Việt rõ ràng, không bịa tính năng |
 | T3 | C ✅ | Review T1 → gộp `dev`; deploy Vercel `ghim-api` + biến `TRAVELPAYOUTS_TOKEN`; chạy bộ cập nhật đăng giá; deploy Firebase; thử HAN→TPE và NRT→TPE trên ghim-travel.web.app | T1 | trang công khai tìm được tuyến bất kỳ, 0 lỗi console |
-| T4 | C+U ⬜ (bị chặn tự cài — bạn chạy lệnh, xem README) | Hỏi bạn rồi mới cài lịch chạy 07:30/19:30 (`scripts/install-schedule.ps1`) | T3 | tác vụ Windows chạy được một lượt |
+| T4 | C+U ✅ (bị chặn tự cài — bạn chạy lệnh, xem README) | Hỏi bạn rồi mới cài lịch chạy 07:30/19:30 (`scripts/install-schedule.ps1`) | T3 | tác vụ Windows chạy được một lượt |
 | T5 | C ✅ | Gộp T2, phát hành **v0.7.0** (CHANGELOG, tag, push) | T2, T3 | tag trên GitHub |
 
 ## Đợt 0.8.0 — Agent tìm vé, bản thử cho chị (mục tiêu: 15/12)
 | # | Ai | Việc | Phụ thuộc | Xong khi |
 |---|---|---|---|---|
-| T6 | X ⬜ | `lib/browser-agent.mjs`: `BROWSER_AGENT=agy\|claude` (mặc định agy), cách đọc đã kiểm chứng (cấm browser_snapshot, đọc innerText ≤15k), `stream-json`, timeout + giết cây tiến trình, ghi token; Vietjet điền form bằng Agy; bật lại tự cập nhật trên máy | T5 | 1 lượt Traveloka + 1 lượt Vietjet thật, token thật trong báo cáo |
-| T7 | C ⬜ | Tạo Upstash Redis (gói free) qua Vercel Marketplace, gắn vào `ghim-api` | T5 | biến môi trường có trên Vercel |
+| T6 | X ✅ | `lib/browser-agent.mjs`: `BROWSER_AGENT=agy\|claude` (mặc định agy), cách đọc đã kiểm chứng (cấm browser_snapshot, đọc innerText ≤15k), `stream-json`, timeout + giết cây tiến trình, ghi token; Vietjet điền form bằng Agy; bật lại tự cập nhật trên máy | T5 | 1 lượt Traveloka + 1 lượt Vietjet thật, token thật trong báo cáo |
+| T7 | C ✅ | Kho hàng đợi: Vercel Blob riêng tư `ghim-queue` (thay Upstash), khoá máy + mã mời | T5 | biến môi trường có trên Vercel |
 | T0 | C ✅ | Áp dụng SYSTEM_DESIGN: `AGENTS.md`, `docs/agents/` (ROLES, BOARD, tasks), `docs/REPOMAP.md`, `docs/research/`, worktree cho Codex | — | gói giao việc thay cho file dài + đọc 10 file |
 | T8a | X ⬜ | Hàng đợi trên Vercel: `request/status/next/result/health`, Vercel Blob, mã mời, giới hạn, tự dọn (`docs/agents/tasks/T-008a.md`) | T7 | test Python xanh, chạy thử cục bộ |
 | T8b | X ⬜ | Poller trên máy + `chay-agent.cmd`, khối "Nhờ agent tìm thêm" trên web, số liệu bản thử, sửa lỗi thời gian chạy (`T-008b.md`) | T8a | chị gửi yêu cầu từ điện thoại → 1–2 phút có kết quả |
@@ -39,7 +39,5 @@ Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 - 08/02 đóng băng tính năng; 15/02 phát hành 1.0.0; 24/02–03/03 chỉ sửa lỗi gấp.
 
 ## Bạn (U) cần làm
-- T4: đồng ý cài lịch chạy tự động.
-- T7: nếu Vercel hỏi xác nhận tạo Upstash, bấm đồng ý.
 - T10: gửi link + mã mời cho chị, nhận góp ý.
 - Chuyển file `vercel-recovery-codes-…txt` ra khỏi thư mục dự án.
