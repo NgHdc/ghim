@@ -30,7 +30,7 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 -   parseCli(argv)
 - flags --mock --no-google
 
-## lib/browser-agent.mjs (79 lines)
+## lib/browser-agent.mjs (82 lines)
 - export DEFAULT_AGY_PATH
 - fn parseAgyStream(stdout)
 - fn runBrowserAgent({ engine = process.env.BROWSER_AGENT || 'agy', prompt, timeoutMs = 240000,
@@ -138,13 +138,17 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - fn runVietjetLookup(
 - env BROWSER_AGENT
 
-## worker/agent-poller.mjs (125 lines)
+## worker/agent-poller.mjs (148 lines)
+-   readJSON(file, fallback)
+-   saveJSON(file, value)
 - fn validateRequest(request)
 - fn cheapestGoogle(body)
 - fn pollOnce({ cloud, key, googleBase = cloud, dailyLimit = 20, mock = false,
 -   main()
 - routes /api/agent/next /api/agent/result /api/live/search
 - flags --mock --once
+
+## worker/poc-report.mjs (17 lines)
 
 ## worker/update-prices.mjs (225 lines)
 -   google(endpoint, params)
@@ -157,17 +161,19 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - fn run()
 - flags --route --no-deploy --dry-run --only --project --non-interactive
 
-## cloud/agent_queue.py (257 lines)
+## cloud/agent_queue.py (406 lines)
 - def now_utc()
 - def stamp(value: dt.datetime)
 - def parse_stamp(value: str)
 - class Store(Protocol)
 - class MemoryStore
-- class BlobStore
 - def default_store()
+- class RedisRestClient
 - class QueueError(ValueError)
 - class AgentQueue
-- env BLOB_READ_WRITE_TOKEN AGENT_INVITE_HASHES AGENT_ALLOW_VIETJET
+- class RedisQueue(AgentQueue)
+- def default_queue()
+- env AGENT_INVITE_HASHES AGENT_ALLOW_VIETJET KV_REST_API_URL UPSTASH_REDIS_REST_URL KV_REST_API_TOKEN UPSTASH_REDIS_REST_TOKEN
 
 ## cloud/app.py (360 lines)
 - _error(status: int, code: str, message: str)
@@ -234,9 +240,10 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - _fetch_google_dates( )
 - env USD_VND
 
-## cloud/test_agent_queue.py (166 lines)
+## cloud/test_agent_queue.py (291 lines)
 - class Clock
-- def setup(monkeypatch)
+- class FakeRedis
+- def setup(monkeypatch, request)
 - def body(clock, invite="sister", sources=None)
 - def claim(client)
 - def test_invite_defaults_and_http_cycle(setup)
@@ -247,6 +254,10 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - def test_result_validation_and_error_status(setup)
 - def test_result_accepts_missing_price(setup)
 - def test_cleanup_at_most_twenty(setup)
+- def test_redis_idle_poll_uses_three_commands()
+- def test_redis_expired_lease_keeps_original_order(monkeypatch)
+- def test_redis_rest_token_is_header_only(monkeypatch)
+- def test_default_queue_ignores_blob_and_selects_redis(monkeypatch)
 
 ## cloud/test_app.py (55 lines)
 - class CloudApiTests(unittest.TestCase)
@@ -255,6 +266,10 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - class LiveFlightsHandler(BaseHTTPRequestHandler)
 - def main()
 - env LIVE_PORT LIVE_FLIGHTS_PORT
+
+## js/agent-request.js (123 lines)
+- global window.GhimAgentRequest
+- routes /api/agent/health /api/agent/request
 
 ## js/api-mode.js (43 lines) — Ph?t hi?n API m?t l?n; c?c m?n h?nh d?ng c?ng m?t base URL.
 - global window.GhimApi
@@ -268,7 +283,7 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 
 ## js/explore.js (256 lines)
 
-## js/flights.js (3113 lines)
+## js/flights.js (3143 lines)
 - global window.GhimFlights
 
 ## js/my-places.js (75 lines)
@@ -296,9 +311,13 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 
 ## scripts/serve-static.mjs (28 lines)
 
-## tests/agent-poller.test.mjs (35 lines)
+## tests/agent-poller.test.mjs (62 lines)
 - test "poller nhận yêu cầu, tra giá và gửi kết quả"
+- test "blocked Vietjet is disabled for 24 hours"
 - routes /api/agent/next /api/agent/result /api/live/search
+
+## tests/agent-request.test.mjs (17 lines)
+- test "visitor queue states and stale worker message"
 
 ## tests/agent-tools.test.mjs (22 lines)
 - test "front-matter: scalars, inline lists, block lists, comments"
@@ -311,9 +330,10 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - test "thiếu API rơi về tĩnh"
 - routes /api/flights/status
 
-## tests/browser-agent.test.mjs (35 lines)
+## tests/browser-agent.test.mjs (47 lines)
 - test "stream-json bỏ dòng rác và lấy kết quả cuối, bước, token"
 - test "timeout giết đúng cây tiến trình đã mở"
+- test "Agy duration_seconds is retained as duration_ms for run records"
 
 ## tests/explore.test.mjs (84 lines)
 - test "normalise strips Vietnamese marks including đ"
