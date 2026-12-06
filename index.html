@@ -107,6 +107,7 @@
           <p class="fine" id="dayStatus" role="status"></p>
         </div>
       </div>
+      <p class="fine my-pin-hint">Giữ tay hoặc bấm chuột phải trên bản đồ để thêm nơi muốn đi.</p>
     </div>
   </section>
 
@@ -467,6 +468,12 @@
         </label>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Lọc theo loại"></div>
+      <div class="my-tools">
+        <button class="btn btn-ghost btn-sm" type="button" id="myAdd">Thêm nơi muốn đi</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="myExport">Xuất</button>
+        <label class="btn btn-ghost btn-sm file-btn">Nhập<input type="file" id="myImport" accept="application/json,.json" class="visually-hidden"></label>
+        <p class="fine" id="myStatus" role="status" aria-live="polite"></p>
+      </div>
       <ul class="grid" id="grid"></ul>
     </div>
   </section>
@@ -529,6 +536,21 @@
 <!-- Xem khoảnh khắc -->
 <dialog class="sheet" id="momentDialog" aria-labelledby="mvTitle">
   <div class="sheet-body" id="momentBody"></div>
+</dialog>
+
+<dialog class="sheet" id="myDialog" aria-labelledby="myTitle">
+  <form class="sheet-body my-form" id="myForm" novalidate>
+    <div class="sheet-bar"><h2 class="sheet-title" id="myTitle">Thêm nơi muốn đi</h2><button class="icon-btn" type="button" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="sheet-pad">
+      <label class="field"><span class="field-label">Tên địa điểm</span><input id="myName" required maxlength="120" autocomplete="off"></label>
+      <label class="field"><span class="field-label">Google Maps (có tọa độ, không bắt buộc khi thả ghim)</span><input id="myLink" type="url" placeholder="https://www.google.com/maps/@25.03,121.56,16z"></label>
+      <label class="field"><span class="field-label">Loại địa điểm</span><select id="myCat"><option value="sight">Điểm tham quan</option><option value="food">Quán ăn</option><option value="bubbletea">Trà sữa</option><option value="cafe">Cà phê</option><option value="temple">Chùa, miếu</option><option value="market">Chợ</option><option value="museum">Bảo tàng</option><option value="park">Công viên</option><option value="books">Hiệu sách</option><option value="music">Đĩa nhạc</option><option value="view">Ngắm cảnh</option></select></label>
+      <label class="field"><span class="field-label">Ghi chú</span><textarea id="myNote" maxlength="280" rows="3"></textarea></label>
+      <p class="fine" id="myCoords"></p><p class="fine" id="myError" role="alert"></p>
+      <label class="field" id="myPhotoWrap" hidden><span class="field-label">Ảnh của bạn (lưu trên thiết bị)</span><input id="myPhoto" type="file" accept="image/*"></label>
+    </div>
+    <div class="sheet-actions"><button class="btn btn-primary" type="submit" id="mySave">Lưu địa điểm</button><button class="btn btn-ghost" type="button" data-close>Huỷ</button></div>
+  </form>
 </dialog>
 
 <!-- Dán kết quả từ trang khác -->
@@ -613,6 +635,7 @@
 <script src="data/places-vi.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="js/explore.js" defer></script>
+<script src="js/my-places.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/datepicker.js"></script>
 <script src="js/paste-parser.js"></script>

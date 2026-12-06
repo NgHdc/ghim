@@ -14,6 +14,7 @@
   const LS_COUNTRY = 'ghim.country.v1';
   const NOTE_MAX = 80;
   const PHOTO_MAX = 1280;
+  const My = window.GhimMyPlaces;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -31,6 +32,7 @@
     filter: 'all',
     query: '',
     saved: new Set(),
+    myPlaces: [],
     day: null,
     moments: [],
     urls: new Map(),
@@ -58,9 +60,10 @@
 
   /* ---------- dữ liệu ---------- */
   const isOpen = (c) => c && c.status !== 'dream' && Array.isArray(c.places) && c.places.length > 0;
-  const placeById = (id, c = state.country) => (c && c.places || []).find((p) => p.id === id);
+  const placeById = (id, c = state.country) => (c && c.places || []).find((p) => p.id === id) || state.myPlaces.find((p) => p.id === id);
   const cityName = (p) => ((state.country.cities || []).find((c) => c.id === p.city) || {}).name || '';
   const catName = (k) => (W.categories || {})[k] || k;
+  const myCatName = (k) => ({ sight: 'Điểm tham quan', food: 'Quán ăn', bubbletea: 'Trà sữa', cafe: 'Cà phê', temple: 'Chùa, miếu', market: 'Chợ', museum: 'Bảo tàng', park: 'Công viên', books: 'Hiệu sách', music: 'Đĩa nhạc', view: 'Ngắm cảnh' })[k] || catName(k);
   const firstPhoto = (c) => { for (const p of c.places || []) if (p.photos && p.photos.length) return p.photos[0]; return ''; };
   const glyph = (p) => Array.from(localName(p.local) || p.name)[0] || '';
 
@@ -134,7 +137,7 @@
   /* ---------- bản đồ ---------- */
   let map = null;
   let explore = null;
-  let placeLayer, routeLayer, momentLayer;
+  let placeLayer, routeLayer, momentLayer, myLayer;
   const markers = new Map();
 
   function initMap() {
@@ -149,9 +152,21 @@
     placeLayer = L.layerGroup().addTo(map);
     routeLayer = L.layerGroup().addTo(map);
     momentLayer = L.layerGroup().addTo(map);
+    myLayer = L.layerGroup().addTo(map);
     // Cuộn trang không bị bản đồ "nuốt": chỉ zoom bằng con lăn sau khi bấm vào bản đồ.
     map.on('click focus', () => map.scrollWheelZoom.enable());
     map.getContainer().addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
+    map.on('contextmenu', (e) => openMyForm({ ll: [e.latlng.lat, e.latlng.lng], source: 'pin' }));
+    let hold = 0; let start = null;
+    const container = map.getContainer();
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      const point = map.mouseEventToContainerPoint(e.touches[0]);
+      hold = setTimeout(() => { hold = 0; const ll = map.containerPointToLatLng(point); openMyForm({ ll: [ll.lat, ll.lng], source: 'pin' }); }, 650);
+    }, { passive: true });
+    container.addEventListener('touchmove', (e) => { if (start && e.touches[0] && Math.hypot(e.touches[0].clientX - start.x, e.touches[0].clientY - start.y) > 12) { clearTimeout(hold); hold = 0; } }, { passive: true });
+    for (const event of ['touchend', 'touchcancel']) container.addEventListener(event, () => { clearTimeout(hold); hold = 0; start = null; }, { passive: true });
     if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize()).observe($('#map'));
   }
 
@@ -177,6 +192,18 @@
       if (el) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', `${p.name}, mở thẻ chi tiết`); }
       markers.set(p.id, m);
     }
+    renderMyMarkers();
+  }
+
+  function renderMyMarkers() {
+    if (!map) return;
+    myLayer.clearLayers();
+    for (const p of state.myPlaces) {
+      const html = `<span class="my-marker-dot" aria-hidden="true">★</span>`;
+      const m = L.marker(p.ll, { icon: L.divIcon({ className: 'my-marker', html, iconSize: [36, 36], iconAnchor: [18, 18] }), title: p.name, keyboard: true })
+        .on('click', () => openPlace(p.id)).bindTooltip(p.name, { direction: 'top' }).addTo(myLayer);
+      markers.set(p.id, m);
+    }
   }
 
   function placeBounds(list) {
@@ -187,7 +214,7 @@
 
   function fitAll(animate = true) {
     if (!map) return;
-    const b = placeBounds(state.country.places);
+    const b = placeBounds([...state.country.places, ...state.myPlaces]);
     if (b) map.flyToBounds(b, { padding: mapPadding(), maxZoom: 14, animate: animate && !reducedMotion(), duration: 1 });
     else map.setView(state.country.center || [20, 100], state.country.zoom || 4);
   }
@@ -226,7 +253,7 @@
     const stops = day ? (day[2] || []).map((id) => placeById(id)).filter((p) => p && Array.isArray(p.ll)) : [];
     const stepOf = new Map(stops.map((p, n) => [p.id, n + 1]));
     for (const [id, m] of markers) {
-      m.setIcon(placeIcon(placeById(id), stepOf.get(id) || 0));
+      if (!id.startsWith('u_')) m.setIcon(placeIcon(placeById(id), stepOf.get(id) || 0));
       m.setZIndexOffset(stepOf.has(id) ? 400 : 0);
       const el = m.getElement();
       if (el) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', `${placeById(id).name}, mở thẻ chi tiết`); }
@@ -264,9 +291,10 @@
     const used = new Set(state.country.places.map((p) => p.cat));
     const cats = Object.keys(W.categories || {}).filter((k) => used.has(k));
     const items = [['all', 'Tất cả', '']].concat(cats.map((k) => [k, catName(k), '']));
+    items.splice(1, 0, ['mine', `Của tôi <span class="num">${state.myPlaces.length}</span>`, icon('i-pin')]);
     items.push(['saved', `Đã lưu <span class="num">${countSaved()}</span>`, icon('i-heart')]);
     $('#filters').innerHTML = items.map(([k, label, ic]) =>
-      `<button class="chip" type="button" data-filter="${esc(k)}" aria-pressed="${state.filter === k}">${ic}${k === 'saved' ? label : esc(label)}</button>`).join('');
+      `<button class="chip" type="button" data-filter="${esc(k)}" aria-pressed="${state.filter === k}">${ic}${k === 'saved' || k === 'mine' ? label : esc(label)}</button>`).join('');
   }
   const countSaved = () => state.country.places.filter((p) => state.saved.has(p.id)).length;
 
@@ -277,11 +305,11 @@
 
   function renderGrid() {
     const q = fold(state.query.trim());
-    const all = state.country.places;
-    const list = all.filter((p) => (state.filter === 'all' || (state.filter === 'saved' ? state.saved.has(p.id) : p.cat === state.filter)) && matches(p, q));
+    const all = [...state.country.places, ...state.myPlaces];
+    const list = all.filter((p) => (state.filter === 'all' || (state.filter === 'saved' ? state.saved.has(p.id) : state.filter === 'mine' ? p.id.startsWith('u_') : p.cat === state.filter)) && matches(p, q));
     $('#placesCount').textContent = `${list.length}/${all.length} địa điểm`;
     if (!list.length) {
-      const msg = state.filter === 'saved' && !q
+      const msg = state.filter === 'mine' && !q ? 'Chưa có nơi muốn đi của bạn. Thêm từ tìm kiếm hoặc bản đồ.' : state.filter === 'saved' && !q
         ? 'Chưa lưu nơi nào. Bấm hình trái tim trên một địa điểm để lưu.'
         : 'Không có địa điểm phù hợp. Thử từ khoá hoặc bộ lọc khác.';
       $('#grid').innerHTML = `<li class="empty">${msg}</li>`;
@@ -291,6 +319,7 @@
   }
 
   function cardHTML(p) {
+    if (p.id.startsWith('u_')) { const ownPhoto = state.moments.find((m) => m.place === p.id); return `<li class="card my-card"><div class="card-photo"><span class="photo-fallback" aria-hidden="true">★</span>${ownPhoto ? `<img src="${urlOf(ownPhoto)}" alt="" loading="lazy">` : p.photo ? `<img src="${esc(p.photo.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="card-tag">Của tôi</span></div><div class="card-meta"><span>${esc(myCatName(p.cat))}</span></div><h3 class="card-title"><button class="card-open" type="button" data-open="${esc(p.id)}">${esc(p.name)}</button></h3><p class="card-desc">${esc(p.note)}</p></li>`; }
     const saved = state.saved.has(p.id);
     const photo = (p.photos || [])[0];
     const remote = !photo && p.remote && p.remote.img ? p.remote : null;
@@ -352,6 +381,7 @@
   function openPlace(id) {
     const p = placeById(id);
     if (!p) return;
+    if (id.startsWith('u_')) { openMyPlace(p); return; }
     const photos = p.photos || [];
     const remote = !photos.length && p.remote && p.remote.img ? p.remote : null;
     const slides = photos.length
@@ -407,6 +437,98 @@
   }
   // Một số trường "by" trên Commons là cả câu mô tả; rút gọn cho dòng ghi công.
   const shortBy = (by) => { const s = String(by || '').replace(/^This Photo was taken by\s*/i, '').split(/[.,]/)[0].trim(); return s || 'Wikimedia Commons'; };
+
+  /* ---------- nơi muốn đi trên thiết bị ---------- */
+  let myDraft = null;
+  let undoMy = null;
+  let undoTimer = 0;
+  function refreshMy() {
+    renderPlaceMarkers(); renderFilters(); renderGrid();
+    if (state.moments.length) renderMoments();
+  }
+  function persistMy(next) {
+    try { state.myPlaces = My.save(next); refreshMy(); return true; }
+    catch { toast('Không lưu được địa điểm. Bộ nhớ trình duyệt có thể đã đầy.'); return false; }
+  }
+  function openMyForm(draft = {}) {
+    myDraft = draft;
+    const editing = Boolean(draft.id);
+    $('#myTitle').textContent = editing ? 'Sửa nơi muốn đi' : draft.ll ? 'Thêm điểm ở đây' : 'Thêm nơi muốn đi';
+    $('#myName').value = draft.name || '';
+    $('#myLink').value = '';
+    $('#myCat').value = draft.cat || 'sight';
+    $('#myNote').value = draft.note || '';
+    $('#myPhoto').value = '';
+    $('#myPhotoWrap').hidden = !editing;
+    $('#myCoords').textContent = draft.ll ? `Tọa độ: ${draft.ll[0].toFixed(5)}, ${draft.ll[1].toFixed(5)}` : 'Dán đường dẫn Google Maps có tọa độ để đặt ghim.';
+    $('#myError').textContent = '';
+    openDialog($('#myDialog'));
+    $('#myName').focus();
+  }
+  function openMyPlace(p) {
+    const ownPhoto = state.moments.find((m) => m.place === p.id);
+    $('#placeBody').innerHTML = `<button class="icon-btn sheet-close" type="button" data-close aria-label="Đóng">${icon('i-close')}</button>
+      <div class="sheet-pad my-detail">${ownPhoto ? `<img class="my-detail-photo" src="${urlOf(ownPhoto)}" alt="Ảnh của ${esc(p.name)}">` : p.photo ? `<img class="my-detail-photo" src="${esc(p.photo.thumb)}" alt="" referrerpolicy="no-referrer">` : ''}
+        <p class="pd-meta">Của tôi · ${esc(myCatName(p.cat))}</p><h2 class="sheet-title" id="pdTitle">${esc(p.name)}</h2><p>${esc(p.note)}</p>
+        ${p.photo ? `<p class="credit"><a href="${esc(p.photo.page)}" target="_blank" rel="noopener noreferrer">Ảnh: ${esc(p.photo.by)}, ${esc(p.photo.licence)}</a></p>` : ''}
+        <div class="sheet-actions" style="padding-inline:0"><a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(p.ll.join(','))}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <button class="btn btn-ghost" type="button" data-my-edit="${esc(p.id)}">Sửa</button><button class="btn btn-ghost btn-danger" type="button" data-my-delete="${esc(p.id)}">Xoá</button></div></div>`;
+    openDialog($('#placeDialog'));
+  }
+  async function saveMyForm(event) {
+    event.preventDefault();
+    const name = $('#myName').value.trim();
+    const link = $('#myLink').value.trim();
+    const ll = link ? My.parseMapsLink(link) : myDraft.ll;
+    if (!name || !ll) { $('#myError').textContent = !name ? 'Hãy nhập tên địa điểm.' : 'Đường dẫn Google Maps cần có tọa độ @lat,lon hoặc ?q=lat,lon.'; return; }
+    if (!myDraft.id && state.myPlaces.length >= My.MAX) { $('#myError').textContent = 'Đã đủ 300 địa điểm.'; return; }
+    const values = { name, ll, cat: $('#myCat').value, note: $('#myNote').value.trim(), source: link ? 'gmaps' : myDraft.source || 'pin' };
+    const row = myDraft.id ? My.validate({ ...myDraft, ...values }) : My.make({ ...values, photo: myDraft.photo });
+    if (!row) { $('#myError').textContent = 'Địa điểm chưa hợp lệ. Kiểm tra tên và ghi chú.'; return; }
+    const next = myDraft.id ? state.myPlaces.map((p) => p.id === row.id ? row : p) : [...state.myPlaces, row];
+    if (!persistMy(next)) return;
+    const file = $('#myPhoto').files[0];
+    if (file) {
+      try {
+        const shot = await resizeImage(file, 0.8);
+        const moment = { id: 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), v: 1, ts: Date.now(), country: state.country.id, place: row.id, ll: null, note: '', w: shot.w, h: shot.h, blob: shot.blob };
+        if (!state.memOnly) await dbPut(moment);
+        state.moments.unshift(moment); renderMoments(); renderGrid();
+      } catch { toast('Đã lưu địa điểm nhưng chưa lưu được ảnh.'); }
+    }
+    $('#myDialog').close();
+    state.filter = 'mine'; renderFilters(); renderGrid();
+    toast(myDraft.id ? 'Đã sửa địa điểm.' : 'Đã thêm nơi muốn đi.');
+  }
+  function deleteMy(id) {
+    const row = state.myPlaces.find((p) => p.id === id);
+    if (!row || !persistMy(state.myPlaces.filter((p) => p.id !== id))) return;
+    $('#placeDialog').close();
+    undoMy = row;
+    const el = $('#toast');
+    clearTimeout(toastTimer); clearTimeout(undoTimer);
+    el.innerHTML = 'Đã xoá địa điểm. <button type="button" id="myUndo">Hoàn tác</button>';
+    el.classList.add('show');
+    undoTimer = setTimeout(() => { undoMy = null; el.classList.remove('show'); }, 5000);
+  }
+  function exportMy() {
+    const json = JSON.stringify({ app: 'ghim', version: 1, places: state.myPlaces }, null, 2);
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a'); const d = new Date();
+    a.href = url; a.download = `ghim-noi-muon-di-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`Đã xuất ${state.myPlaces.length} địa điểm. Ảnh của bạn chỉ lưu trên thiết bị này.`);
+  }
+  async function importMy(input) {
+    const file = input.files[0]; input.value = '';
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { $('#myStatus').textContent = 'Tệp JSON không hợp lệ.'; return; }
+    if (!data || data.app !== 'ghim' || data.version !== 1 || !Array.isArray(data.places)) { $('#myStatus').textContent = 'Tệp nơi muốn đi không hợp lệ.'; return; }
+    const result = My.merge(state.myPlaces, data.places);
+    if (persistMy(result.places)) { $('#myStatus').textContent = `Đã thêm ${result.added}, bỏ qua ${result.skipped}.`; toast($('#myStatus').textContent); }
+  }
 
   function wireCarousel(n, onIndex) {
     const track = $('#carTrack');
@@ -475,6 +597,7 @@
     }
     state.moments.sort((a, b) => b.ts - a.ts);
     renderMoments();
+    renderGrid();
   }
   function urlOf(m) {
     if (!state.urls.has(m.id)) state.urls.set(m.id, URL.createObjectURL(m.blob));
@@ -539,7 +662,7 @@
   }
 
   /* ---------- chụp và soạn ---------- */
-  async function resizeImage(file) {
+  async function resizeImage(file, quality = 0.85) {
     let src = null;
     let url = '';
     let w;
@@ -562,7 +685,7 @@
     ctx.drawImage(src, 0, 0, cw, ch);
     if (src.close) src.close();
     if (url) URL.revokeObjectURL(url);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
     if (!blob) throw new Error('encode');
     return { blob, w: cw, h: ch };
   }
@@ -586,7 +709,7 @@
     $('#cmCount').textContent = `0/${NOTE_MAX}`;
     $('#cmLocStatus').textContent = '';
     const byCity = new Map();
-    for (const p of state.country.places) {
+    for (const p of [...state.country.places, ...state.myPlaces]) {
       const k = cityName(p) || state.country.name;
       if (!byCity.has(k)) byCity.set(k, []);
       byCity.get(k).push(p);
@@ -795,6 +918,10 @@
       $('#dia-diem').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
     $('#placeBody').addEventListener('click', (e) => {
+      const editMy = e.target.closest('[data-my-edit]');
+      if (editMy) { const row = state.myPlaces.find((p) => p.id === editMy.dataset.myEdit); $('#placeDialog').close(); if (row) openMyForm(row); return; }
+      const delMy = e.target.closest('[data-my-delete]');
+      if (delMy) { deleteMy(delMy.dataset.myDelete); return; }
       const save = e.target.closest('#pdSave');
       if (save) { toggleSaved(save.dataset.save); return; }
       const near = e.target.closest('[data-explore-pick]');
@@ -820,7 +947,14 @@
     $('#composeForm').addEventListener('submit', saveCompose);
     $('#exportBtn').addEventListener('click', exportMoments);
     $('#importInput').addEventListener('change', (e) => importMoments(e.target));
+    $('#myAdd').addEventListener('click', () => openMyForm());
+    $('#myExport').addEventListener('click', exportMy);
+    $('#myImport').addEventListener('change', (e) => importMy(e.target));
+    $('#myForm').addEventListener('submit', saveMyForm);
+    $('#myLink').addEventListener('input', (e) => { const ll = My.parseMapsLink(e.target.value); $('#myCoords').textContent = ll ? `Tọa độ: ${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}` : e.target.value ? 'Đường dẫn chưa có tọa độ hợp lệ.' : myDraft && myDraft.ll ? `Tọa độ: ${myDraft.ll[0].toFixed(5)}, ${myDraft.ll[1].toFixed(5)}` : 'Dán đường dẫn Google Maps có tọa độ.'; });
+    $('#toast').addEventListener('click', (e) => { if (e.target.id !== 'myUndo' || !undoMy) return; const row = undoMy; undoMy = null; clearTimeout(undoTimer); if (persistMy([...state.myPlaces, row])) toast('Đã hoàn tác.'); });
     wireDialog($('#placeDialog'));
+    wireDialog($('#myDialog'));
     wireDialog($('#momentDialog'), () => { state.viewer = null; });
     wireDialog($('#composeDialog'), () => {
       if (state.compose) URL.revokeObjectURL(state.compose.url);
@@ -849,6 +983,7 @@
       return;
     }
     loadSaved();
+    state.myPlaces = My.load();
     let saved = '';
     try { saved = localStorage.getItem(LS_COUNTRY) || ''; } catch { /* bỏ qua */ }
     state.country = open.find((c) => c.id === saved) || open[0];
@@ -857,7 +992,11 @@
     renderAll();
     fitAll(false);
     if (window.GhimExplore) explore = window.GhimExplore.mount(map, {
-      world: W, saved: state.saved, toggleSaved, openPlace
+      world: W, saved: state.saved, toggleSaved, openPlace,
+      addMyPlace: (item) => {
+        const source = String(item.id || '').startsWith('osm:') ? item.id : `osm:${String(item.id || 'search').replace(/[^A-Za-z0-9:_-]/g, '')}`;
+        openMyForm({ name: item.name || item.name_zh || '', ll: item.ll, cat: My.CATS.has(item.cat) ? item.cat : 'sight', note: '', source, ...(item.photo ? { photo: item.photo } : {}) });
+      }
     });
     renderMoments();
     loadMoments();

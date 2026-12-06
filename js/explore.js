@@ -132,7 +132,7 @@
       <div class="explore-item-body"><button type="button" class="explore-place" data-explore-pick="${esc(item.id)}">${number ? `${number}. ` : ''}${esc(item.name || item.name_zh || 'Địa điểm')}</button>
       <div class="explore-meta"><span>${esc(catLabels[item.cat] || item.cat || 'Địa điểm')}</span>${distance !== undefined ? `<span>${distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>` : ''}${brand}${hours}</div>
       ${creditHTML(photo)}
-      ${compact ? '' : `<div class="explore-actions"><button type="button" data-explore-save="${esc(item.id)}" aria-pressed="${Boolean(saved)}">${saved ? 'Đã lưu' : 'Lưu'}</button><a href="${mapsURL(item)}" target="_blank" rel="noopener noreferrer">Chỉ đường</a></div>`}</div></li>`;
+      <div class="explore-actions">${compact ? '' : `<button type="button" data-explore-save="${esc(item.id)}" aria-pressed="${Boolean(saved)}">${saved ? 'Đã lưu' : 'Lưu'}</button>`}<button type="button" data-explore-add="${esc(item.id)}">Thêm vào nơi muốn đi</button>${compact ? '' : `<a href="${mapsURL(item)}" target="_blank" rel="noopener noreferrer">Chỉ đường</a>`}</div></div></li>`;
   }
   function nearbyFoodHTML(place, items) {
     if (!validLL(place && place.ll)) return '';
@@ -241,6 +241,7 @@
     });
     panel.addEventListener('click', (event) => {
       const near = event.target.closest('[data-explore-near]'); if (near) { renderNearby(near.dataset.exploreNear); return; }
+      const add = event.target.closest('[data-explore-add]'); if (add) { const item = byId.get(add.dataset.exploreAdd) || results.find((r) => r.id === add.dataset.exploreAdd); if (item && app.addMyPlace) app.addMyPlace(item); return; }
       const save = event.target.closest('[data-explore-save]'); if (save) { app.toggleSaved(save.dataset.exploreSave); save.setAttribute('aria-pressed', String(app.saved.has(save.dataset.exploreSave))); save.textContent = app.saved.has(save.dataset.exploreSave) ? 'Đã lưu' : 'Lưu'; return; }
       const pick = event.target.closest('[data-explore-pick]'); if (pick) { const item = byId.get(pick.dataset.explorePick) || results.find((r) => r.id === pick.dataset.explorePick); if (item) select(item); }
     });

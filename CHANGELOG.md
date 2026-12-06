@@ -4,6 +4,7 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+- Nơi muốn đi của bạn: thêm từ tìm kiếm, ghim trên bản đồ hoặc liên kết Google Maps; sửa, xoá có hoàn tác và chuyển thiết bị bằng tệp JSON. Ảnh riêng lưu trên thiết bị.
 - Khám phá địa điểm: tìm theo tên, món ăn và loại địa điểm; gợi ý quán ăn/trà sữa gần đây, nơi tương tự trên bản đồ, lưu và chỉ đường.
 
 ## [0.7.0] — 2026-12-06 · Giá vé trên web cho mọi người
