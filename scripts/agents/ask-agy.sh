@@ -14,5 +14,5 @@ git -C "$WT" checkout -q -B "agent/agy-$SUFFIX" dev
 mkdir -p "$WT/out/agents" "$WT/out/logs"
 PACKET="$(cd "$WT" && node scripts/agents/board.mjs packet "$TASK")"
 cd "$WT"
-"$AGY" -p "$PACKET" --model "$MODEL" --mode auto --output-format text --print-timeout "${AGY_TIMEOUT:-1800s}" < /dev/null > "out/logs/$TASK.log" 2>&1 || echo "EXIT=$?" >> "out/logs/$TASK.log"
+"$AGY" -p "$PACKET" --model "$MODEL" --output-format text --print-timeout "${AGY_TIMEOUT:-1800s}" < /dev/null > "out/logs/$TASK.log" 2>&1 || echo "EXIT=$?" >> "out/logs/$TASK.log"
 head -1 "out/agents/$TASK.check" 2>/dev/null || echo "fail: no .check written"

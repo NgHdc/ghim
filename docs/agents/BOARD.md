@@ -9,4 +9,4 @@
 | T-016 | codex | done | v0.9.0 |  | POI snapshot from OpenStreetMap (food first) + open-licence photos |  |
 | T-017 | codex | done | v0.9.0 | T-016 | Explore — food suggestions first, search a place, similar places on the map, bubble-tea finder |  |
 | T-018 | codex | done | v0.9.0 | T-017 | User-added "want to go" places (on device + export/import) |  |
-| T-019 | agy | todo | v0.9.0 | T-016 | Vietnamese notes for bubble-tea chains and Explore categories |  |
+| T-019 | agy | done | v0.9.0 | T-016 | Vietnamese notes for bubble-tea chains and Explore categories |  |

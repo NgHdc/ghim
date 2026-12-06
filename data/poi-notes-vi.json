@@ -33,8 +33,8 @@
     {
       "brand": "COMEBUY",
       "name_vi": "COMEBUY",
-      "signature": "海神 (Trà Ô Long Hải Thần)",
-      "tip": "Pha từng ly tươi bằng máy; thử 海神 ở mức 微糖, mang ly riêng giảm 5 TWD."
+      "signature": "嗨神 (trước là 海神, trà xanh sencha Nhật)",
+      "tip": "Trà sencha thoang thoảng mật ong; thử 微糖, mang ly riêng giảm 5 TWD."
     },
     {
       "brand": "天仁茗茶",
@@ -63,14 +63,14 @@
     {
       "brand": "康青龍",
       "name_vi": "K3L / Kang Qing Long (Khang Thanh Long)",
-      "signature": "格雷冰茶 (Trà Bá Tước trái cây)",
+      "signature": "格雷冰茶 (Trà Bá Tước lạnh)",
       "tip": "Nổi tiếng với trà trái cây; chọn 微糖 hoặc 半糖, mang ly riêng giảm 5 TWD."
     },
     {
       "brand": "春水堂",
       "name_vi": "Chun Shui Tang (Xuân Thủy Đường)",
       "signature": "珍珠奶茶 (Trà sữa trân châu nguyên bản)",
-      "tip": "Nơi khai sinh trà sữa trân châu (1987); có chỗ ngồi và đồ ăn nhẹ."
+      "tip": "Tự nhận là nơi khai sinh trà sữa trân châu (1987); có chỗ ngồi, đồ ăn nhẹ."
     },
     {
       "brand": "老虎堂",
@@ -216,6 +216,7 @@
     "https://zh.wikipedia.org/wiki/一芳水果茶",
     "https://www.macutea.com.tw/",
     "https://zh.wikipedia.org/wiki/麻古茶坊",
-    "https://www.moenv.gov.tw/"
+    "https://www.moenv.gov.tw/",
+    "https://supertaste.tvbs.com.tw/food/354535"
   ]
 }
