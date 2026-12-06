@@ -257,6 +257,19 @@
         </div>
         <div class="fl-multi-res" id="flMultiRes" hidden></div>
         <p class="fl-note" id="flNote">Giá trực tiếp lấy từ Google Flights (nguồn không chính thức, chỉ dùng cá nhân); lịch giá và gợi ý ngày gần nhất lấy từ Aviasales (48 giờ gần nhất). Google Flights thường thiếu giá khuyến mãi của hãng giá rẻ (Vietjet…); kiểm tra thêm Traveloka/Vietjet rồi dán vào đây. Giá cho 1 người lớn, chưa chắc gồm hành lý ký gửi; hãy xác nhận ở trang đặt vé.</p>
+        <div class="fl-agent-request-entry">
+          <button class="btn btn-ghost btn-sm" id="flAgentReveal" type="button">Tôi có mã mời</button>
+          <div class="fl-agent-request" id="flAgentRequest" hidden>
+            <h3 class="fl-h3">Nhờ agent tìm thêm</h3>
+            <form id="flAgentRequestForm" class="fl-agent-request-form">
+              <label for="flAgentInvite">Mã mời</label>
+              <input id="flAgentInvite" type="text" autocomplete="off" maxlength="120" required>
+              <button class="btn btn-primary btn-sm" id="flAgentSend" type="submit">Gửi yêu cầu</button>
+            </form>
+            <p id="flAgentRequestStatus" role="status" aria-live="polite" hidden></p>
+            <div id="flAgentRequestResults" hidden></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -642,6 +655,7 @@
 <script src="data/config.js"></script>
 <script src="js/api-mode.js"></script>
 <script src="js/flights.js"></script>
+<script src="js/agent-request.js"></script>
 <script src="js/price-tracker.js"></script>
 <script src="js/version.js"></script>
 </body>

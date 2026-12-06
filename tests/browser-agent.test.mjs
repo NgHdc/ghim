@@ -32,3 +32,15 @@ test('timeout giết đúng cây tiến trình đã mở', async () => {
   assert.equal(response.status, 'error');
   assert.match(response.note, /Quá thời gian/);
 });
+
+test('Agy duration_seconds is retained as duration_ms for run records', async () => {
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  const pending = runBrowserAgent({ engine: 'agy', prompt: 'test', spawnFn: () => child });
+  child.stdout.emit('data', result('SUCCESS', '{}'));
+  child.emit('close', 0);
+  const response = await pending;
+  assert.equal(response.seconds, 54);
+  assert.equal(response.duration_ms, 54000);
+});

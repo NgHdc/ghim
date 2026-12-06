@@ -174,6 +174,12 @@ node track.mjs --mock
 
 ## Backend trên Vercel
 
+### Mời agent tìm thêm giá Traveloka
+
+Khách có mã mời có thể bấm **Tôi có mã mời** dưới kết quả tìm vé, nhập mã rồi gửi yêu cầu. Trang kiểm tra hàng đợi mỗi 5 giây và hiển thị giá Traveloka do agent tìm được cùng danh sách vé. Mã mời lưu trong trình duyệt của khách; mã yêu cầu chỉ giữ trong tab đang mở. Yêu cầu chờ tối đa 2 giờ khi máy chủ agent tắt.
+
+Trên máy chủ agent, đặt `AGENT_WORKER_KEY` và `CLOUD` trong môi trường (hoặc `.env`), rồi chạy `npm run agent-poller` hay nhấp đúp `chay-agent.cmd`. Dùng `node worker/agent-poller.mjs --once --mock` để thử với hàng đợi thật mà không mở trình duyệt agent. Nhật ký PoC nằm ở `out/agent-poc-metrics.json`; chạy `node worker/poc-report.mjs` để xem số lượt, tỷ lệ rẻ hơn Google, mức tiết kiệm trung bình và token trung bình. Vietjet chỉ được hỏi khi phía cloud cho phép; sau một lượt bị chặn, poller tạm ngưng Vietjet 24 giờ.
+
 `cloud/` là dự án Vercel riêng, Root Directory đặt là `cloud`. Python 3.12+, ASGI `app:app` khai báo trong `cloud/pyproject.toml`. Sau khi liên kết dự án Vercel, triển khai bằng `cd cloud && vercel deploy --prod`. Thêm biến môi trường `TRAVELPAYOUTS_TOKEN` trong Vercel Project Settings (Production) để bật giá Aviasales; token chỉ được gửi từ máy chủ đến Travelpayouts. URL API công khai được đặt trong `data/config.js` qua `GHIM_CONFIG.cloudApi`; đổi thành domain Vercel thực tế trước khi phát hành Firebase. Claude phụ trách deploy.
 
 Cloud chỉ có API đọc: tìm chuyến Google Flights, lịch giá, Aviasales và gợi ý sân bay. Dữ liệu giá tuyến theo dõi đã đăng vẫn ở `dist/data/public-prices.json`. Bản máy tiếp tục dùng API cùng origin và các thao tác cập nhật. Khi thiếu token Aviasales, cloud trả `no_token`; tìm Google Flights vẫn hoạt động. Kết quả tìm được cache một giờ, lịch giá sáu giờ trong instance và qua `Cache-Control` của CDN. Cache, giới hạn 20 lần tìm/10 phút/IP trong instance và timeout 25 giây là best effort trên môi trường serverless; instance khác không chia sẻ bộ nhớ.

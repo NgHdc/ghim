@@ -4,6 +4,7 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+- Thêm hàng đợi agent cho khách có mã mời: hiển thị trạng thái chờ/đang đọc, ghép giá Traveloka vào danh sách vé và thông báo so với Google. Poller trên máy chủ có chế độ thử, thống kê PoC và tạm ngưng Vietjet 24 giờ khi bị chặn.
 - Nơi muốn đi của bạn: thêm từ tìm kiếm, ghim trên bản đồ hoặc liên kết Google Maps; sửa, xoá có hoàn tác và chuyển thiết bị bằng tệp JSON. Ảnh riêng lưu trên thiết bị.
 - Khám phá địa điểm: tìm theo tên, món ăn và loại địa điểm; gợi ý quán ăn/trà sữa gần đây, nơi tương tự trên bản đồ, lưu và chỉ đường.
 
