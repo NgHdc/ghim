@@ -17,3 +17,4 @@ After T0 (packet = AGENTS.md + contract + REPOMAP lines, ~6–7 KB):
 | T-008b | codex | 92,840 (budget 70k) | ~20 | 0 | pass (Blob op cost found in review) |
 | T-008c | codex | 66,501 (budget 70k) | ~11 | 0 + lead: drop unused vercel dep | pass |
 | T-009 | agy | — | — | 0 | pass |
+| T-020 | codex | 65,986 (budget 70k) | ~15 | 0 + lead: zoom to central Taipei on toggle | pass |

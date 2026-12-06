@@ -23,7 +23,7 @@ Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 | T8a | X ✅ | Hàng đợi trên Vercel: `request/status/next/result/health`, Vercel Blob, mã mời, giới hạn, tự dọn (`docs/agents/tasks/T-008a.md`) | T7 | test Python xanh, chạy thử cục bộ |
 | T8b | X ✅ | Poller trên máy + `chay-agent.cmd`, khối "Nhờ agent tìm thêm" trên web, số liệu bản thử, sửa lỗi thời gian chạy (`T-008b.md`) | T8a | chị gửi yêu cầu từ điện thoại → 1–2 phút có kết quả |
 | T9 | A ✅ | Hướng dẫn 1 trang cho chị + mẫu góp ý (5 câu hỏi) | T8b (đọc giao diện) | `docs/HUONG-DAN-THU-NGHIEM.md` |
-| T10 | C ⬜ | Thử đầu-cuối từ điện thoại, rà bảo mật (mã mời, khoá máy, không lộ token), phát hành **v0.8.0**, gửi link + mã mời cho chị | T8b, T9 | chị dùng được |
+| T10 | C ✅ (chờ chị thử trên điện thoại) | Thử đầu-cuối từ điện thoại, rà bảo mật (mã mời, khoá máy, không lộ token), phát hành **v0.8.0**, gửi link + mã mời cho chị | T8b, T9 | chị dùng được |
 
 ## Đợt 0.9.0 — Locket trên điện thoại (mục tiêu: 05/01/2027)
 | # | Ai | Việc |

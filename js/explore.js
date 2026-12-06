@@ -119,9 +119,53 @@
     return start <= end ? now >= start && now < end : now >= start || now < end;
   }
   const mapsURL = (item) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.ll.join(','))}`;
+  const canonicalBrand = (value) => normalise(value).replace(/\s+/g, '');
+  function teaBrand(item, notes = []) {
+    const raw = String(item.brand || item.name || item.name_zh || '').trim();
+    const key = canonicalBrand(raw);
+    const known = notes.find((note) => key === canonicalBrand(note.brand) || (!item.brand && key.startsWith(canonicalBrand(note.brand))));
+    return known ? known.brand : raw;
+  }
+  function topTeaBrands(items, notes = [], limit = 8) {
+    const counts = new Map();
+    for (const item of items) {
+      if (item.cat !== 'bubbletea' || !validLL(item.ll)) continue;
+      const brand = teaBrand(item, notes);
+      if (!brand) continue;
+      const key = canonicalBrand(brand);
+      const previous = counts.get(key);
+      counts.set(key, { brand: previous ? previous.brand : brand, count: (previous ? previous.count : 0) + 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count || a.brand.localeCompare(b.brand)).slice(0, limit);
+  }
+  function filterTea(items, brand, topBrands, notes = []) {
+    if (brand === 'all') return items;
+    const top = new Set(topBrands.map((entry) => canonicalBrand(entry.brand)));
+    return items.filter((item) => {
+      const key = canonicalBrand(teaBrand(item, notes));
+      return brand === 'other' ? !top.has(key) : key === canonicalBrand(brand);
+    });
+  }
+  const safeImageURL = (url) => /^https?:\/\//i.test(String(url || '')) ? esc(url) : '';
+  function popupHTML(item, note, saved = false) {
+    const photo = item.photo;
+    const thumb = photo && safeImageURL(photo.thumb);
+    const name = item.name || item.name_zh || 'Địa điểm';
+    return `<div class="explore-popup">
+      ${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : ''}
+      <strong>${esc(name)}</strong>
+      ${item.name_en && item.name_en !== name ? `<span>${esc(item.name_en)}</span>` : ''}
+      ${item.brand ? `<span>${esc(item.brand)}</span>` : ''}
+      ${item.hours ? `<span>Giờ mở cửa: ${esc(item.hours)}</span>` : ''}
+      ${note ? `<p><b>Gợi ý món:</b> ${esc(note.signature)}</p><p><b>Mẹo gọi món:</b> ${esc(note.tip)}</p>` : ''}
+      ${photo ? creditHTML(photo) : ''}
+      <div class="explore-actions"><button type="button" data-explore-save="${esc(item.id)}" aria-pressed="${Boolean(saved)}">${saved ? 'Đã lưu' : 'Lưu'}</button><button type="button" data-explore-add="${esc(item.id)}">Thêm vào nơi muốn đi</button><a href="${mapsURL(item)}" target="_blank" rel="noopener noreferrer">Chỉ đường</a></div>
+    </div>`;
+  }
   function creditHTML(photo) {
-    if (!photo || !photo.page) return '';
-    return `<a class="explore-credit" href="${esc(photo.page)}" target="_blank" rel="noopener noreferrer">Ảnh: ${esc(photo.by || 'Wikimedia Commons')}, ${esc(photo.licence || '')}</a>`;
+    const page = photo && safeImageURL(photo.page);
+    if (!page) return '';
+    return `<a class="explore-credit" href="${page}" target="_blank" rel="noopener noreferrer">Ảnh: ${esc(photo.by || 'Wikimedia Commons')}, ${esc(photo.licence || '')}</a>`;
   }
   function cardHTML(item, { distance, saved, compact = false, number } = {}) {
     const photo = item.photo;
@@ -144,21 +188,105 @@
     if (!panel) return null;
     const input = panel.querySelector('#exploreSearch');
     const list = panel.querySelector('#exploreList');
+    const resultsWrap = panel.querySelector('#exploreResults');
     const heading = panel.querySelector('#exploreHeading');
     const status = panel.querySelector('#exploreStatus');
     const foodChip = panel.querySelector('[data-explore-near="food"]');
     const teaChip = panel.querySelector('[data-explore-near="bubbletea"]');
     const world = (app.world.countries || []).flatMap((country) => (country.places || []).map((p) => ({ ...p, curated: true })));
     const pois = root.POI_TW && Array.isArray(root.POI_TW.items) ? root.POI_TW.items : [];
+    const notes = root.POI_NOTES_VI || { brands: [], sweetness: { sugar: [], ice: [] } };
+    const teaNotes = Array.isArray(notes.brands) ? notes.brands : [];
+    const teaItems = pois.filter((item) => item.cat === 'bubbletea' && validLL(item.ll));
+    const foodItems = pois.filter((item) => item.cat === 'food' && validLL(item.ll));
+    const topBrands = topTeaBrands(teaItems, teaNotes);
     const items = [...world, ...pois];
     const byId = new Map(items.map((item) => [item.id, item]));
     const layer = map && root.L ? root.L.layerGroup().addTo(map) : null;
+    const mapButtons = { bubbletea: panel.querySelector('[data-explore-layer="bubbletea"]'), food: panel.querySelector('[data-explore-layer="food"]') };
+    const chainWrap = panel.querySelector('#exploreChainWrap');
+    const chainChips = panel.querySelector('#exploreChainChips');
+    const mapStatus = panel.querySelector('#exploreMapStatus');
+    const orderGuide = panel.querySelector('#exploreOrderGuide');
+    const orderTables = panel.querySelector('#exploreOrderTables');
+    const mapLayers = { bubbletea: null, food: null };
+    const layerRuns = { bubbletea: 0, food: 0 };
+    const canvas = map && root.L ? root.L.canvas() : null;
+    let activeBrand = 'all'; let visibleTea = teaItems; let statusTimer = 0;
+    const noteFor = (item) => teaNotes.find((note) => canonicalBrand(note.brand) === canonicalBrand(teaBrand(item, teaNotes)));
+    const table = (rows, sugar) => `<table><thead><tr><th scope="col">Tiếng Hoa</th><th scope="col">Pinyin</th>${sugar ? '<th scope="col">Đường</th>' : ''}<th scope="col">Nghĩa</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.zh)}</td><td>${esc(row.pinyin)}</td>${sugar ? `<td>${esc(row.pct)}</td>` : ''}<td>${esc(row.vi)}</td></tr>`).join('')}</tbody></table>`;
+    orderTables.innerHTML = `<h4>Độ ngọt</h4>${table(notes.sweetness?.sugar || [], true)}<h4>Đá và nhiệt độ</h4>${table(notes.sweetness?.ice || [], false)}`;
+    function updateMapStatus() {
+      if (mapButtons.bubbletea.getAttribute('aria-pressed') !== 'true') return;
+      const bounds = map && map.getBounds();
+      const count = bounds ? visibleTea.filter((item) => bounds.contains(item.ll)).length : visibleTea.length;
+      mapStatus.textContent = `Đang hiện ${count} quán trà sữa trong khung bản đồ`;
+    }
+    if (map) map.on('moveend', () => {
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(updateMapStatus, 200);
+    });
+    function rebuildMapLayer(cat) {
+      if (!map || !root.L || !mapLayers[cat]) return;
+      const run = ++layerRuns[cat];
+      const group = mapLayers[cat];
+      group.clearLayers();
+      const source = cat === 'bubbletea' ? visibleTea : foodItems;
+      const color = cat === 'bubbletea' ? '#b34c36' : '#352d76';
+      let index = 0;
+      const addBatch = () => {
+        if (run !== layerRuns[cat] || mapButtons[cat].getAttribute('aria-pressed') !== 'true') return;
+        const end = Math.min(index + 80, source.length);
+        for (; index < end; index++) {
+          const item = source[index];
+          root.L.circleMarker(item.ll, { renderer: canvas, radius: 5, color: '#fff', weight: 1, fillColor: color, fillOpacity: 0.9, bubblingMouseEvents: false })
+            .bindPopup(() => popupHTML(item, noteFor(item), app.saved.has(item.id)), { maxWidth: 310 })
+            .addTo(group);
+        }
+        if (index < source.length) requestAnimationFrame(addBatch);
+      };
+      requestAnimationFrame(addBatch);
+    }
+    function setMapLayer(cat, on) {
+      mapButtons[cat].setAttribute('aria-pressed', String(on));
+      if (on) { resultsWrap.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+      if (cat === 'bubbletea') {
+        chainWrap.hidden = !on; mapStatus.hidden = !on; orderGuide.hidden = !on;
+      }
+      if (!map || !root.L) { updateMapStatus(); return; }
+      if (!on) {
+        ++layerRuns[cat];
+        if (mapLayers[cat]) map.removeLayer(mapLayers[cat]);
+        return;
+      }
+      if (!mapLayers[cat]) mapLayers[cat] = root.L.layerGroup();
+      mapLayers[cat].addTo(map);
+      // Zoomed out (or looking elsewhere) the dots form one blob under the photo pins: zoom to central Taipei.
+      if (map.getZoom() < 13 || teaItems.filter((item) => map.getBounds().contains(item.ll)).length < 20) {
+        map.fitBounds([[25.01, 121.49], [25.07, 121.58]], { padding: [12, 12], animate: false });
+      }
+      rebuildMapLayer(cat);
+      updateMapStatus();
+    }
+    const chainOptions = [{ brand: 'all', label: 'Tất cả' }, ...topBrands.map(({ brand }) => ({ brand, label: teaNotes.find((note) => canonicalBrand(note.brand) === canonicalBrand(brand))?.name_vi || brand })), { brand: 'other', label: 'Khác' }];
+    chainChips.innerHTML = chainOptions.map(({ brand, label }) => `<button type="button" class="chip" data-explore-brand="${esc(brand)}" aria-pressed="${brand === 'all'}">${esc(label)}</button>`).join('');
+    if (map) map.getContainer().addEventListener('click', (event) => {
+      if (!event.target.closest('.explore-popup')) return;
+      const save = event.target.closest('[data-explore-save]');
+      if (save) {
+        app.toggleSaved(save.dataset.exploreSave);
+        const saved = app.saved.has(save.dataset.exploreSave);
+        save.setAttribute('aria-pressed', String(saved)); save.textContent = saved ? 'Đã lưu' : 'Lưu';
+      }
+      const add = event.target.closest('[data-explore-add]');
+      if (add && app.addMyPlace) { const item = byId.get(add.dataset.exploreAdd); if (item) app.addMyPlace(item); }
+    });
     if (map && map.attributionControl) map.attributionControl.addAttribution('POI © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>');
     let results = []; let active = -1; let timer = 0; let controller = null; let requestId = 0; let selected = null;
     function clearLayer() { if (layer) layer.clearLayers(); }
     function renderList(found, title, origin) {
       results = found; active = -1; heading.textContent = title;
-      list.hidden = false;
+      list.hidden = false; resultsWrap.hidden = false;
       list.innerHTML = found.length ? found.map((item, i) => cardHTML(item, { distance: origin ? distanceKm(origin, item.ll) : undefined, saved: app.saved.has(item.id), number: title === 'Nơi tương tự' ? i + 1 : undefined })).join('') : '<li class="explore-empty">Chưa tìm thấy địa điểm gần đây.</li>';
       input.setAttribute('aria-expanded', String(found.length > 0));
     }
@@ -208,9 +336,11 @@
       const finish = (ll, fromCentre) => {
         const found = nearby(ll, pois, { cat, n: 10, km: 1.5 });
         if (cat === 'food') found.sort((a, b) => Number(openNow(b.hours) === true) - Number(openNow(a.hours) === true));
-        status.textContent = fromCentre ? 'Đang dùng tâm bản đồ' : 'Đang dùng vị trí của bạn';
+        status.textContent = fromCentre && cat === 'bubbletea'
+          ? 'Bạn đang ở ngoài Đài Loan — đang dùng tâm bản đồ. Kéo bản đồ tới khu muốn xem rồi bấm lại.'
+          : fromCentre ? 'Đang dùng tâm bản đồ' : 'Đang dùng vị trí của bạn';
         heading.textContent = cat === 'food' ? 'Quán ăn gần đây' : 'Trà sữa gần đây';
-        results = found; active = -1; list.hidden = false;
+        results = found; active = -1; list.hidden = false; resultsWrap.hidden = false;
         if (cat === 'food' && found.length) {
           const groups = new Map();
           for (const item of found) { const key = cuisineOf(item)[0] || 'Khác'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }
@@ -228,7 +358,7 @@
     }
     input.addEventListener('input', searchLocal);
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.blur(); return; }
+      if (event.key === 'Escape') { resultsWrap.hidden = true; input.setAttribute('aria-expanded', 'false'); input.blur(); return; }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault(); if (!results.length) return;
         active = (active + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
@@ -240,16 +370,25 @@
       if (event.key === 'Enter' && active >= 0 && results[active]) { event.preventDefault(); select(results[active]); }
     });
     panel.addEventListener('click', (event) => {
+      const layerButton = event.target.closest('[data-explore-layer]');
+      if (layerButton) { setMapLayer(layerButton.dataset.exploreLayer, layerButton.getAttribute('aria-pressed') !== 'true'); return; }
+      const brandButton = event.target.closest('[data-explore-brand]');
+      if (brandButton) {
+        activeBrand = brandButton.dataset.exploreBrand;
+        chainChips.querySelectorAll('[data-explore-brand]').forEach((button) => button.setAttribute('aria-pressed', String(button === brandButton)));
+        visibleTea = filterTea(teaItems, activeBrand, topBrands, teaNotes);
+        rebuildMapLayer('bubbletea'); updateMapStatus(); return;
+      }
       const near = event.target.closest('[data-explore-near]'); if (near) { renderNearby(near.dataset.exploreNear); return; }
       const add = event.target.closest('[data-explore-add]'); if (add) { const item = byId.get(add.dataset.exploreAdd) || results.find((r) => r.id === add.dataset.exploreAdd); if (item && app.addMyPlace) app.addMyPlace(item); return; }
       const save = event.target.closest('[data-explore-save]'); if (save) { app.toggleSaved(save.dataset.exploreSave); save.setAttribute('aria-pressed', String(app.saved.has(save.dataset.exploreSave))); save.textContent = app.saved.has(save.dataset.exploreSave) ? 'Đã lưu' : 'Lưu'; return; }
       const pick = event.target.closest('[data-explore-pick]'); if (pick) { const item = byId.get(pick.dataset.explorePick) || results.find((r) => r.id === pick.dataset.explorePick); if (item) select(item); }
     });
-    panel.querySelector('#exploreClose').addEventListener('click', () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); });
+    panel.querySelector('#exploreClose').addEventListener('click', () => { resultsWrap.hidden = true; input.setAttribute('aria-expanded', 'false'); });
     renderNearby('food');
     return { select, selectById: (id) => { const item = byId.get(id); if (item) select(item); }, renderNearby, nearbyFoodHTML: (place) => nearbyFoodHTML(place, pois), get selected() { return selected; } };
   }
-  const api = { normalise, search, similar, nearby, distanceKm, openNow, mount, nearbyFoodHTML };
+  const api = { normalise, search, similar, nearby, distanceKm, openNow, teaBrand, topTeaBrands, filterTea, popupHTML, mount, nearbyFoodHTML };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GhimExplore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
