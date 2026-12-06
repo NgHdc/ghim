@@ -31,6 +31,23 @@
 .explore-card-near h3 { margin: 0 0 8px; font-size: 1rem; }
 .explore-card-near .explore-item { padding-inline: 0; }
 .explore-card-near .explore-item.is-compact { padding-block: 8px; }
+.my-pin-hint { margin: 10px 0 0; }
+.my-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 20px; }
+.my-tools p { margin: 0 0 0 8px; }
+.my-marker { background: transparent; border: 0; }
+.my-marker-dot { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: #352d76; color: white; font-size: 18px; line-height: 1; box-shadow: 0 2px 8px #0006; }
+.my-marker-dot::first-letter { transform: rotate(45deg); }
+.my-card .card-photo { background: #dedbf0; }
+.my-card .photo-fallback { color: #352d76; }
+.my-form .sheet-pad { display: grid; gap: 14px; }
+.my-form .field { margin: 0; }
+.my-form input, .my-form select, .my-form textarea { width: 100%; box-sizing: border-box; min-height: 42px; border: 1px solid #bdb2a4; border-radius: 9px; padding: 9px 11px; background: #fff; color: #241e18; font: inherit; }
+.my-form textarea { resize: vertical; }
+.my-form #myError:not(:empty) { color: #a53026; }
+.my-detail-photo { display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+.my-detail .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.toast.show { z-index: 1200; pointer-events: auto; }
+.toast button { margin-left: 12px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) {
   .explore { overflow: visible; }
   .explore-top { display: block; padding: 14px; }
