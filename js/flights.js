@@ -3126,8 +3126,15 @@
       const key = manualRouteKey(q);
       const mapped = items.filter((it) => it.source === 'traveloka' && Number.isFinite(Number(it.price_vnd ?? it.price))
         && Number(it.price_vnd ?? it.price) >= 100000 && Number(it.price_vnd ?? it.price) <= 100000000)
-        .map((it, index) => ({ ...mapServerManualItem({ ...it, id: `agent_${index}`, source: 'Traveloka',
-          price: Number(it.price_vnd ?? it.price), agent: true }, key, q), queueAgent: true, agentDate: it.date }));
+        .map((it, index) => {
+          // Agent data comes from a third-party page: keep only plain fields; times are rendered unescaped below.
+          const hm = (v) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? v : '');
+          const safe = { airline: String(it.airline || '').slice(0, 80), dep_time: hm(it.dep_time), arr_time: hm(it.arr_time),
+            day_offset: Math.min(2, Math.max(0, Number(it.day_offset) || 0)), duration: Number(it.duration_min ?? it.duration) || undefined,
+            stops: Number.isInteger(it.stops) ? it.stops : undefined, baggage: String(it.baggage || '').slice(0, 80) };
+          return { ...mapServerManualItem({ ...safe, id: `agent_${index}`, source: 'Traveloka',
+            price: Number(it.price_vnd ?? it.price), agent: true }, key, q), queueAgent: true, agentDate: it.date };
+        });
       if (q.tripMode === 'round') {
         const outbound = mapped.filter((it) => it.agentDate === q.depart);
         const inbound = mapped.filter((it) => it.agentDate === q.ret);
