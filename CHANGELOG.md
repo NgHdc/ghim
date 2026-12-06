@@ -4,7 +4,7 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
-- (ghi việc đang làm ở nhánh `dev` vào đây)
+- Khám phá địa điểm: tìm theo tên, món ăn và loại địa điểm; gợi ý quán ăn/trà sữa gần đây, nơi tương tự trên bản đồ, lưu và chỉ đường.
 
 ## [0.7.0] — 2026-12-06 · Giá vé trên web cho mọi người
 - Backend https://ghim-api.vercel.app (Vercel Hobby): ai cũng tìm được tuyến bất kỳ trên ghim-travel.web.app (ví dụ NRT→TPE 21 chuyến), lịch giá Google + Aviasales; giới hạn 20 lượt/10 phút; CORS chỉ ghim-travel.
