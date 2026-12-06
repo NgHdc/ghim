@@ -4,7 +4,7 @@
 set -euo pipefail
 TASK="$1"
 LEAD="$(cd "$(dirname "$0")/../.." && pwd)"
-WT="${CODEX_WORKTREE:-$LEAD/../Drem_Gallery-codex}"
+WT="${CODEX_WORKTREE:-$LEAD/../codex}"
 mkdir -p "$WT/out/agents" "$WT/out/logs"
 git -C "$WT" merge --ff-only dev >/dev/null 2>&1 || true
 PACKET="$(cd "$WT" && node scripts/agents/board.mjs packet "$TASK")"

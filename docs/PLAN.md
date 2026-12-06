@@ -1,7 +1,7 @@
 # TASKS — kế hoạch việc theo agent (cập nhật 06/12/2026)
 
 Quy ước: C = Claude (điều phối, review, deploy, phát hành) · X = Codex · A = Agy (`gemini-4-neon-medium`) · U = bạn.
-Mỗi agent một **git worktree** riêng: lead `../Drem_Gallery-dev` (`dev`), Codex `../Drem_Gallery-codex` (`agent/codex`), Agy `../Drem_Gallery-agy`. Thư mục chính luôn ở `main` để lịch 07:30/19:30 chỉ đăng bản đã phát hành.
+Mỗi agent một **git worktree** riêng: lead `.worktrees/dev` (`dev`), Codex `.worktrees/codex` (`agent/codex`), Agy `.worktrees/agy`, đều nằm trong thư mục chính và bị loại khỏi git qua `.git/info/exclude`. Thư mục chính luôn ở `main` để lịch 07:30/19:30 chỉ đăng bản đã phát hành.
 Cách giao việc (từ T0, theo `SYSTEM_DESIGN.md`): hợp đồng việc tiếng Anh trong `docs/agents/tasks/T-xxx.md`, gói giao việc `npm run packet T-xxx`, agent trả `out/agents/T-xxx.result.json` + `.check`; bảng `npm run board`; bản đồ mã `npm run repomap`.
 Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 

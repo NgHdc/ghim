@@ -6,7 +6,7 @@ export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 TASK="${1:?task id T-xxx required}"
 SUFFIX="${2:-$(echo "$TASK" | tr 'A-Z' 'a-z')}"
 LEAD="$(cd "$(dirname "$0")/../.." && pwd)"
-WT="${AGY_WORKTREE:-$LEAD/../Drem_Gallery-agy}"
+WT="${AGY_WORKTREE:-$LEAD/../agy}"
 AGY="${AGY_BIN:-/c/Users/Admin/AppData/Local/agy/bin/agy.exe}"
 MODEL="gemini-4-neon-medium" # AGENTS.md: the only allowed Agy model
 [ -z "$(git -C "$WT" status --porcelain)" ] || { echo "fail: agy worktree not clean"; exit 3; }
