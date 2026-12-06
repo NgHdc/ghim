@@ -34,3 +34,4 @@ Mục tiêu: giá đúng từng ngày (live), tra tự do, nhiều chặng, theo
 - Git Bash mangles `/c` args and backslash env paths: `MSYS_NO_PATHCONV=1`, forward slashes.
 - Python printing Vietnamese on Windows: `PYTHONUTF8=1`.
 - Codex sandbox cannot authenticate Agy: use mocks (`BROWSER_AGENT_MOCK=1`); the lead runs real agent passes.
+| 2026-12-06 | Vercel Blob Hobby pricing (vercel.com/docs/vercel-blob/usage-and-pricing) | Included: 10,000 Simple ops (head/URL read on cache MISS), 2,000 Advanced ops (put, copy, **list**); delete free. Over the limit → Blob unusable for 30 days. T-008a queue does ~3 Advanced ops per worker poll (cleanup list + list + worker_last_seen put) → limit hit after ~6 h of 30 s polling. Never list/put on a polling path. | yes |

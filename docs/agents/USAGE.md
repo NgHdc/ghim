@@ -14,3 +14,4 @@ After T0 (packet = AGENTS.md + contract + REPOMAP lines, ~6–7 KB):
 | T-017 | codex | 70,679 (budget 80k) | ~12 | 0 + 3 lead fixes (mì bò≠beef_bowl, dish from name, one branch per chain) | pass |
 | T-018 | codex | 91,933 (budget 70k) | — | 0 | pass |
 | T-019 | agy | — | ~3 | 0 + 3 lead fact fixes (COMEBUY 海神=sencha, 康青龍, 春水堂 claim) | pass |
+| T-008b | codex | 92,840 (budget 70k) | ~20 | 0 | pass (Blob op cost found in review) |
