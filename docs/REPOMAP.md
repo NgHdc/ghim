@@ -260,11 +260,13 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - global window.GhimApi
 - routes /api/flights/status
 
-## js/app.js (854 lines)
+## js/app.js (868 lines)
 - flags --paper --accent
 
 ## js/datepicker.js (824 lines)
 - global window.createDatePicker
+
+## js/explore.js (255 lines)
 
 ## js/flights.js (3113 lines)
 - global window.GhimFlights
@@ -310,6 +312,18 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 ## tests/browser-agent.test.mjs (35 lines)
 - test "stream-json bỏ dòng rác và lấy kết quả cuối, bước, token"
 - test "timeout giết đúng cây tiến trình đã mở"
+
+## tests/explore.test.mjs (84 lines)
+- test "normalise strips Vietnamese marks including đ"
+- test "search ranks exact, prefix, then contains"
+- test "Vietnamese category and vegetarian keywords"
+- test "dish words find matching cuisine"
+- test "simple daily hours parse in Taiwan time; complex hours stay unknown"
+- test "similar uses category, Jaccard, distance, and photo bonus"
+- test "nearby respects radius and orders by distance"
+- test "dish words match Chinese shop names, not the wrong dish"
+- test "similar skips the origin chain and keeps one branch per chain"
+- test "similar infers the dish from the shop name when cuisine is missing"
 
 ## tests/paste-parser.test.mjs (168 lines)
 - test "1. Traveloka — chuyến bay thẳng chuẩn"

@@ -8,14 +8,16 @@
   const cuisineLabels = { dumplings: 'Bánh bao, sủi cảo', noodle: 'Mì', beef_noodle: 'Mì bò', beef_bowl: 'Cơm bò', hotpot: 'Lẩu', japanese: 'Món Nhật', sushi: 'Sushi', ramen: 'Ramen', taiwanese: 'Món Đài Loan', chinese: 'Món Hoa', breakfast: 'Bữa sáng', chicken: 'Gà', burger: 'Burger', pizza: 'Pizza', korean: 'Món Hàn', vegetarian: 'Ăn chay', vegan: 'Ăn chay' };
   const keywordRules = [
     { re: /\b(an chay|chay)\b/, cat: 'food', vegetarian: true },
-    { re: /\b(mi bo)\b/, cat: 'food', cuisines: ['beef_noodle', 'noodle', 'beef_bowl'] },
-    { re: /\b(tieu long bao|banh bao|sui cao)\b/, cat: 'food', cuisines: ['dumplings', 'dumpling', 'dim_sum', 'xiaolongbao'] },
-    { re: /\b(lau)\b/, cat: 'food', cuisines: ['hotpot', 'hot_pot'] },
-    { re: /\b(do nuong|thit nuong)\b/, cat: 'food', cuisines: ['barbecue', 'bbq'] },
-    { re: /\b(sushi|do nhat)\b/, cat: 'food', cuisines: ['japanese', 'sushi', 'ramen'] },
-    { re: /\b(banh dua|banh)\b/, cat: 'food', cuisines: ['bakery', 'pastry'] },
-    { re: /\b(com)\b/, cat: 'food', cuisines: ['rice', 'taiwanese'] },
-    { re: /\b(hai san)\b/, cat: 'food', cuisines: ['seafood'] },
+    // Dish words: match OSM cuisine OR the (mostly Chinese) shop name.
+    { re: /\b(mi bo)\b/, cat: 'food', cuisines: ['beef_noodle'], names: /牛肉麵|牛肉面|beef noodle/i },
+    { re: /\b(com bo)\b/, cat: 'food', cuisines: ['beef_bowl'], names: /牛丼|beef bowl/i },
+    { re: /\b(tieu long bao|banh bao|sui cao|ha cao)\b/, cat: 'food', cuisines: ['dumplings', 'dumpling', 'dim_sum', 'xiaolongbao'], names: /小籠包|湯包|餃|包子|點心/ },
+    { re: /\b(lau)\b/, cat: 'food', cuisines: ['hotpot', 'hot_pot'], names: /火鍋|鍋|shabu|hot ?pot/i },
+    { re: /\b(do nuong|thit nuong)\b/, cat: 'food', cuisines: ['barbecue', 'bbq'], names: /燒肉|燒烤|烤肉|bbq|yakiniku/i },
+    { re: /\b(sushi|do nhat)\b/, cat: 'food', cuisines: ['japanese', 'sushi', 'ramen'], names: /壽司|拉麵|sushi|ramen/i },
+    { re: /\b(banh dua|banh)\b/, cat: 'food', cuisines: ['bakery', 'pastry'], names: /鳳梨酥|麵包|烘焙|bakery/i },
+    { re: /\b(com)\b/, cat: 'food', cuisines: ['rice', 'taiwanese'], names: /飯|便當/ },
+    { re: /\b(hai san)\b/, cat: 'food', cuisines: ['seafood'], names: /海鮮|seafood/i },
     { re: /\b(quan an|an gi|nha hang)\b/, cat: 'food' },
     { re: /\b(tra sua)\b/, cat: 'bubbletea' },
     { re: /\b(ca phe)\b/, cat: 'cafe' },
@@ -44,7 +46,7 @@
       const cuisines = cuisineOf(item);
       const keyword = rules.some((rule) => item.cat === rule.cat &&
         (!rule.vegetarian || cuisines.some((c) => c === 'vegetarian' || c === 'vegan') || /素|蔬食|vegan|vegetarian/i.test([item.name, item.name_zh, item.name_en].join(' '))) &&
-        (!rule.cuisines || cuisines.some((c) => rule.cuisines.includes(c))));
+        (!rule.cuisines || cuisines.some((c) => rule.cuisines.includes(c)) || (rule.names && rule.names.test([item.name, item.name_zh, item.name_en].join(' ')))));
       return { item, index, name, keyword };
     }).filter((hit) => hit.name || hit.keyword)
       .sort((a, b) => Number(Boolean(b.item.curated)) - Number(Boolean(a.item.curated)) || b.name - a.name || Number(b.keyword) - Number(a.keyword) || a.index - b.index)
@@ -63,11 +65,23 @@
     for (const [key, raw] of Object.entries(item.tags || {})) {
       for (const value of (Array.isArray(raw) ? raw : String(raw).split(';'))) if (value) set.add(`${key}:${normalise(value)}`);
     }
+    // Most shops have no cuisine tag: infer the dish from the name (牛肉麵, 火鍋, 素食…) so similar() compares like with like.
+    if (item.cat === 'food') {
+      const label = [item.name, item.name_zh, item.name_en].join(' ');
+      keywordRules.forEach((rule, i) => {
+        const byName = rule.names && rule.names.test(label);
+        const byCuisine = rule.cuisines && rule.cuisines.some((c) => set.has(`cuisine:${normalise(c)}`));
+        const veg = rule.vegetarian && /素|蔬食|vegan|vegetarian/i.test(label);
+        if (byName || byCuisine || veg) set.add(`dish:${i}`);
+      });
+    }
     return set;
   }
   function similar(item, items, n = 8) {
     if (!item || !validLL(item.ll)) return [];
     const originTags = tagSet(item);
+    const originChain = chainKey(item);
+    const seen = new Set();
     return (items || []).filter((other) => other !== item && other.id !== item.id && validLL(other.ll))
       .map((other) => {
         const km = distanceKm(item.ll, other.ll);
@@ -78,8 +92,15 @@
         const score = (other.cat === item.cat ? 3 : 0) + (union ? shared / union * 3 : 0) + 1 / (1 + km) + (other.photo || other.wikidata ? 0.5 : 0);
         return { item: other, score, km };
       }).filter(Boolean).sort((a, b) => b.score - a.score || a.km - b.km || String(a.item.id).localeCompare(String(b.item.id)))
+      .filter((hit) => { // other branches of a chain are not "similar places": skip the origin's chain, keep one branch per chain
+        const key = chainKey(hit.item);
+        if (!key) return true;
+        if (key === originChain || seen.has(key)) return false;
+        seen.add(key); return true;
+      })
       .slice(0, n).map((hit) => hit.item);
   }
+  function chainKey(item) { return normalise(item.brand || item.name || ''); }
   function nearby(ll, items, { cat, n = 10, km = 1.5 } = {}) {
     return (items || []).filter((item) => (!cat || item.cat === cat) && validLL(item.ll))
       .map((item) => ({ item, distance: distanceKm(ll, item.ll) }))

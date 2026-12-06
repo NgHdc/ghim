@@ -11,3 +11,4 @@ After T0 (packet = AGENTS.md + contract + REPOMAP lines, ~6–7 KB):
 | --- | --- | --- | --- | --- | --- |
 | T-008a | codex | 101,348 (budget 60k) | ~40 | 0 + 3 lead fixes on review | pass |
 | T-016 | codex | 66,031 (budget 80k) | ~18 | 0 + 3 lead fixes (UA→Wikimedia 429, utm, trim order) | pass |
+| T-017 | codex | 70,679 (budget 80k) | ~12 | 0 + 3 lead fixes (mì bò≠beef_bowl, dish from name, one branch per chain) | pass |
