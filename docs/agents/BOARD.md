@@ -4,6 +4,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | T-008a | codex | done | v0.8.0 |  | Cloud agent queue API (Vercel Blob) |  |
 | T-008b | codex | done | v0.8.0 | T-008a | Poller, "Nhờ agent tìm thêm" UI, PoC metrics |  |
+| T-008c | codex | todo | v0.8.0 | T-008b | Move the agent queue to Upstash Redis (cheap polling) |  |
 | T-009 | agy | todo | v0.8.0 | T-008b | Sister's one-page guide + 5 feedback questions |  |
 | T-010 | claude | todo | v0.8.0 | T-008b, T-009 | E2E from phone, security review, deploy, release v0.8.0, hand over link+invite |  |
 | T-016 | codex | done | v0.9.0 |  | POI snapshot from OpenStreetMap (food first) + open-licence photos |  |
