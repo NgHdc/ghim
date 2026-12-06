@@ -46,7 +46,7 @@ Bản tĩnh (không cần `server.mjs`) phải tự đứng được: bản đ�
 ### Giá vé tự động
 | Agent | Việc | File |
 |---|---|---|
-| C | Chẩn đoán Agy + Playwright MCP trực tiếp (Codex không đăng nhập được Agy trong sandbox — xem `docs/codex-agy-browser-report.md`) | — |
+| C | Chẩn đoán Agy + Playwright MCP trực tiếp (Codex không đăng nhập được Agy trong sandbox — xem `docs/agents/tasks/done/codex-agy-browser-report.md`) | — |
 | X | `BROWSER_AGENT=agy\|claude`, timeout giết cây tiến trình, nhật ký token; bật lại tự cập nhật Traveloka/Vietjet | `lib/*-agent.mjs`, `server.mjs` |
 | X | Báo giá giảm: đặt giá mong muốn, `track.mjs` chạy hằng ngày, thông báo khi giá chạm ngưỡng | `track.mjs`, `js/price-tracker.js` |
 | A | Hướng dẫn bật Task Scheduler, giải thích các nguồn giá và giới hạn | `README.md` |

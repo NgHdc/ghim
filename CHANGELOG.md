@@ -8,7 +8,7 @@ Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng;
 
 ## [0.7.0] — 2026-12-06 · Giá vé trên web cho mọi người
 - Backend https://ghim-api.vercel.app (Vercel Hobby): ai cũng tìm được tuyến bất kỳ trên ghim-travel.web.app (ví dụ NRT→TPE 21 chuyến), lịch giá Google + Aviasales; giới hạn 20 lượt/10 phút; CORS chỉ ghim-travel.
-- Hướng dẫn sử dụng `docs/HUONG-DAN.md` (Agy), kế hoạch việc `docs/TASKS.md`.
+- Hướng dẫn sử dụng `docs/HUONG-DAN.md` (Agy), kế hoạch việc `docs/PLAN.md`.
 - Sửa bộ cập nhật deploy lỗi `spawn EINVAL` trên Windows.
 - Thêm bộ cập nhật giá trên máy, JSON công khai cho Firebase Hosting, lịch chạy tùy chọn và giao diện tĩnh hiện chuyến bay, lịch giá, biểu đồ.
 - Thêm backend Vercel để mọi người tự tìm vé và lịch giá trên web; chế độ cloud dùng chung logic Google Flights với bản máy, chỉ cho phép API đọc và giữ token Aviasales trên máy chủ.

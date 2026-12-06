@@ -1,0 +1,11 @@
+# USAGE — tokens and time per task
+Baseline before T0 (old style: 4–8.5 KB Vietnamese spec + "read these ~10 files"):
+| Task | Agent | Tokens | Minutes | Result |
+| --- | --- | --- | --- | --- |
+| Traveloka real pass (T6) | agy | 28,774 | ~1 | ok, 10 flights |
+| Vietjet real pass (T6) | agy | 85,360 | — | blocked (WAF/CAPTCHA) |
+| T8 (single big task) | codex | — | — | killed: machine low on RAM |
+
+After T0 (packet = AGENTS.md + contract + REPOMAP lines, ~6–7 KB):
+| Task | Agent | Tokens | Minutes | Fix attempts | Check |
+| --- | --- | --- | --- | --- | --- |

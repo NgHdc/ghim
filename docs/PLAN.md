@@ -1,7 +1,8 @@
 # TASKS — kế hoạch việc theo agent (cập nhật 06/12/2026)
 
 Quy ước: C = Claude (điều phối, review, deploy, phát hành) · X = Codex · A = Agy (`gemini-4-neon-medium`) · U = bạn.
-Mỗi việc = một nhánh `agent/<agent>-<việc>`. Codex làm trong thư mục chính; Agy làm trong **git worktree riêng** (`../Drem_Gallery-agy`) để hai agent không giẫm file của nhau.
+Mỗi agent một **git worktree** riêng: lead `../Drem_Gallery-dev` (`dev`), Codex `../Drem_Gallery-codex` (`agent/codex`), Agy `../Drem_Gallery-agy`. Thư mục chính luôn ở `main` để lịch 07:30/19:30 chỉ đăng bản đã phát hành.
+Cách giao việc (từ T0, theo `SYSTEM_DESIGN.md`): hợp đồng việc tiếng Anh trong `docs/agents/tasks/T-xxx.md`, gói giao việc `npm run packet T-xxx`, agent trả `out/agents/T-xxx.result.json` + `.check`; bảng `npm run board`; bản đồ mã `npm run repomap`.
 Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 
 ## Đợt 0.7.0 — Giá vé trên web (mục tiêu: 08/12)
@@ -18,9 +19,11 @@ Trạng thái: ⏳ đang chạy · ⬜ chờ · ✅ xong.
 |---|---|---|---|---|
 | T6 | X ⬜ | `lib/browser-agent.mjs`: `BROWSER_AGENT=agy\|claude` (mặc định agy), cách đọc đã kiểm chứng (cấm browser_snapshot, đọc innerText ≤15k), `stream-json`, timeout + giết cây tiến trình, ghi token; Vietjet điền form bằng Agy; bật lại tự cập nhật trên máy | T5 | 1 lượt Traveloka + 1 lượt Vietjet thật, token thật trong báo cáo |
 | T7 | C ⬜ | Tạo Upstash Redis (gói free) qua Vercel Marketplace, gắn vào `ghim-api` | T5 | biến môi trường có trên Vercel |
-| T8 | X ⬜ | Hàng đợi agent: `POST /api/agent/request` (mã mời), `GET /api/agent/status`; `worker/agent-poller.mjs` trên máy (khoá bí mật riêng, 30 giây/lần); giao diện "Nhờ agent tìm thêm Traveloka/Vietjet"; ghi số liệu: thời gian, token, rẻ hơn Google bao nhiêu | T6, T7 | chị gửi yêu cầu từ điện thoại → 1–2 phút có kết quả |
-| T9 | A ⬜ | Hướng dẫn 1 trang cho chị + mẫu góp ý (5 câu hỏi) | T8 (đọc giao diện) | `docs/HUONG-DAN-THU-NGHIEM.md` |
-| T10 | C ⬜ | Thử đầu-cuối từ điện thoại, rà bảo mật (mã mời, khoá máy, không lộ token), phát hành **v0.8.0**, gửi link + mã mời cho chị | T8, T9 | chị dùng được |
+| T0 | C ✅ | Áp dụng SYSTEM_DESIGN: `AGENTS.md`, `docs/agents/` (ROLES, BOARD, tasks), `docs/REPOMAP.md`, `docs/research/`, worktree cho Codex | — | gói giao việc thay cho file dài + đọc 10 file |
+| T8a | X ⬜ | Hàng đợi trên Vercel: `request/status/next/result/health`, Vercel Blob, mã mời, giới hạn, tự dọn (`docs/agents/tasks/T-008a.md`) | T7 | test Python xanh, chạy thử cục bộ |
+| T8b | X ⬜ | Poller trên máy + `chay-agent.cmd`, khối "Nhờ agent tìm thêm" trên web, số liệu bản thử, sửa lỗi thời gian chạy (`T-008b.md`) | T8a | chị gửi yêu cầu từ điện thoại → 1–2 phút có kết quả |
+| T9 | A ⬜ | Hướng dẫn 1 trang cho chị + mẫu góp ý (5 câu hỏi) | T8b (đọc giao diện) | `docs/HUONG-DAN-THU-NGHIEM.md` |
+| T10 | C ⬜ | Thử đầu-cuối từ điện thoại, rà bảo mật (mã mời, khoá máy, không lộ token), phát hành **v0.8.0**, gửi link + mã mời cho chị | T8b, T9 | chị dùng được |
 
 ## Đợt 0.9.0 — Locket trên điện thoại (mục tiêu: 05/01/2027)
 | # | Ai | Việc |
