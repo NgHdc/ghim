@@ -1,16 +1,17 @@
 """Queue behavior and HTTP contract with process-local storage."""
 import datetime as dt
 import hashlib
+import json
 
 import pytest
 from fastapi.testclient import TestClient
 
 try:
     from . import app as cloud_app
-    from .agent_queue import AgentQueue, MemoryStore, QueueError, stamp
+    from .agent_queue import AgentQueue, MemoryStore, RedisQueue, RedisRestClient, QueueError, default_queue, stamp
 except ImportError:
     import app as cloud_app
-    from agent_queue import AgentQueue, MemoryStore, QueueError, stamp
+    from agent_queue import AgentQueue, MemoryStore, RedisQueue, RedisRestClient, QueueError, default_queue, stamp
 
 
 class Clock:
@@ -24,11 +25,73 @@ class Clock:
         self.value += dt.timedelta(**kwargs)
 
 
-@pytest.fixture
-def setup(monkeypatch):
+class FakeRedis:
+    def __init__(self, clock):
+        self.clock = clock
+        self.data = {}
+        self.expires = {}
+        self.commands = []
+        self.pipeline_calls = 0
+
+    def execute(self, *command):
+        self.commands.append(command)
+        op, key, *args = command
+        if key in self.expires and self.clock().timestamp() >= self.expires[key]:
+            self.data.pop(key, None)
+            self.expires.pop(key)
+        if op == "GET":
+            return self.data.get(key)
+        if op == "SET":
+            self.data[key] = args[0]
+            if len(args) > 2 and args[1] == "EX":
+                self.expires[key] = self.clock().timestamp() + int(args[2])
+            return "OK"
+        if op == "INCR":
+            self.data[key] = int(self.data.get(key, 0)) + 1
+            return self.data[key]
+        if op == "EXPIRE":
+            self.expires[key] = self.clock().timestamp() + int(args[0])
+            return 1
+        if op in ("SADD", "SREM"):
+            values = self.data.setdefault(key, set())
+            before = len(values)
+            (values.add if op == "SADD" else values.discard)(args[0])
+            return abs(len(values) - before)
+        if op == "SCARD":
+            return len(self.data.get(key, set()))
+        if op == "SMEMBERS":
+            return list(self.data.get(key, set()))
+        if op == "ZADD":
+            self.data.setdefault(key, {})[args[1]] = float(args[0])
+            return 1
+        if op == "ZREM":
+            return int(self.data.setdefault(key, {}).pop(args[0], None) is not None)
+        if op == "ZCARD":
+            return len(self.data.get(key, {}))
+        if op == "ZRANGEBYSCORE":
+            low = float("-inf") if args[0] == "-inf" else float(args[0])
+            high = float(args[1])
+            ordered = sorted(self.data.get(key, {}).items(), key=lambda pair: (pair[1], pair[0]))
+            return [member for member, score in ordered if low <= score <= high][int(args[3]):int(args[3]) + int(args[4])]
+        if op == "ZPOPMIN":
+            values = self.data.get(key, {})
+            if not values:
+                return []
+            member, score = min(values.items(), key=lambda pair: (pair[1], pair[0]))
+            del values[member]
+            return [member, str(score)]
+        raise AssertionError(command)
+
+    def pipeline(self, commands):
+        self.pipeline_calls += 1
+        return [self.execute(*command) for command in commands]
+
+
+@pytest.fixture(params=["memory", "redis"])
+def setup(monkeypatch, request):
     clock = Clock()
-    store = MemoryStore()
-    queue = AgentQueue(store, clock=clock)
+    store = MemoryStore() if request.param == "memory" else FakeRedis(clock)
+    queue = AgentQueue(store, clock=clock) if request.param == "memory" else RedisQueue(store, clock=clock)
     monkeypatch.setenv("AGENT_INVITE_HASHES", hashlib.sha256(b"sister").hexdigest())
     monkeypatch.setenv("AGENT_WORKER_KEY", "fake-worker-key")
     monkeypatch.delenv("AGENT_ALLOW_VIETJET", raising=False)
@@ -156,6 +219,8 @@ def test_result_accepts_missing_price(setup):
 
 def test_cleanup_at_most_twenty(setup):
     queue, store, clock, _ = setup
+    if isinstance(queue, RedisQueue):
+        pytest.skip("Redis records expire by TTL")
     old = stamp(clock() - dt.timedelta(days=8))
     for number in range(25):
         store.put(f"requests/{number:032x}.json", {"id": f"{number:032x}", "requester": "x" * 64,
@@ -163,3 +228,63 @@ def test_cleanup_at_most_twenty(setup):
     assert queue.cleanup() == 20
     assert len(store.list("requests/")) == 5
     assert queue.cleanup() == 5
+
+
+def test_redis_idle_poll_uses_three_commands():
+    clock = Clock()
+    client = FakeRedis(clock)
+    queue = RedisQueue(client, clock=clock)
+    assert queue.next() is None
+    assert [command[0] for command in client.commands] == ["ZRANGEBYSCORE", "ZPOPMIN", "SET"]
+    assert client.pipeline_calls == 1
+
+
+def test_redis_expired_lease_keeps_original_order(monkeypatch):
+    clock = Clock()
+    client = FakeRedis(clock)
+    queue = RedisQueue(client, clock=clock)
+    monkeypatch.setenv("AGENT_INVITE_HASHES", hashlib.sha256(b"sister").hexdigest())
+    first = queue.request(body(clock))["id"]
+    assert queue.next()["id"] == first
+    clock.advance(minutes=1)
+    second = queue.request(body(clock))["id"]
+    clock.advance(minutes=15)
+    assert queue.next()["id"] == first
+    assert queue.next()["id"] == second
+
+
+def test_redis_rest_token_is_header_only(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self):
+            return b'[{"result":"OK"}]'
+
+    def open_request(request, timeout):
+        captured["url"] = request.full_url
+        captured["body"] = request.data
+        captured["headers"] = dict(request.header_items())
+        return Response()
+
+    monkeypatch.setattr("urllib.request.urlopen", open_request)
+    assert RedisRestClient("https://example.upstash.io", "secret-token").execute("SET", "key", "value") == "OK"
+    assert captured["headers"]["Authorization"] == "Bearer secret-token"
+    assert b"secret-token" not in captured["body"]
+    assert "secret-token" not in captured["url"]
+    assert json.loads(captured["body"]) == [["SET", "key", "value"]]
+
+
+def test_default_queue_ignores_blob_and_selects_redis(monkeypatch):
+    for name in ("KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("BLOB_READ_WRITE_TOKEN", "unused")
+    assert isinstance(default_queue().store, MemoryStore)
+    monkeypatch.setenv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
+    monkeypatch.setenv("UPSTASH_REDIS_REST_TOKEN", "fake-token")
+    assert isinstance(default_queue(), RedisQueue)

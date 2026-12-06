@@ -18,9 +18,9 @@ from starlette.middleware.cors import CORSMiddleware
 
 import ghim_flights_core as flights
 try:
-    from .agent_queue import AgentQueue, QueueError
+    from .agent_queue import QueueError, default_queue
 except ImportError:  # Vercel and uvicorn import app.py as a top-level module.
-    from agent_queue import AgentQueue, QueueError
+    from agent_queue import QueueError, default_queue
 
 flights.CACHE_TTL_SEC = 3600
 flights.DATES_CACHE_TTL_SEC = 21600
@@ -43,7 +43,7 @@ _cache: dict[str, tuple[float, Any]] = {}
 _cache_lock = threading.Lock()
 IATA = re.compile(r"^[A-Z]{3}$")
 MONTH = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")
-agent_queue = AgentQueue()
+agent_queue = default_queue()
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
