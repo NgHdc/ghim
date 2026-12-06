@@ -260,16 +260,18 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - global window.GhimApi
 - routes /api/flights/status
 
-## js/app.js (868 lines)
+## js/app.js (1007 lines)
 - flags --paper --accent
 
 ## js/datepicker.js (824 lines)
 - global window.createDatePicker
 
-## js/explore.js (255 lines)
+## js/explore.js (256 lines)
 
 ## js/flights.js (3113 lines)
 - global window.GhimFlights
+
+## js/my-places.js (75 lines)
 
 ## js/paste-parser.js (332 lines)
 
@@ -324,6 +326,11 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - test "dish words match Chinese shop names, not the wrong dish"
 - test "similar skips the origin chain and keeps one branch per chain"
 - test "similar infers the dish from the shop name when cuisine is missing"
+
+## tests/my-places.test.mjs (43 lines)
+- test "Google Maps parser accepts five coordinate link shapes and rejects bad links"
+- test "schema validation drops malformed rows and preserves safe fields"
+- test "merge counts added, duplicate, invalid and overflow rows"
 
 ## tests/paste-parser.test.mjs (168 lines)
 - test "1. Traveloka — chuyến bay thẳng chuẩn"
