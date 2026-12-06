@@ -82,7 +82,7 @@ class BlobStore:
     def put(self, key: str, value: dict[str, Any]) -> None:
         body = json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         self.blob.put_blob(key, body, access="private", content_type="application/json",
-                           allow_overwrite=True)
+                           allow_overwrite=True, cache_control_max_age=60)
 
     def list(self, prefix: str) -> list[tuple[str, dict[str, Any]]]:
         result: list[tuple[str, dict[str, Any]]] = []
@@ -231,6 +231,8 @@ class AgentQueue:
             if not isinstance(item, dict):
                 raise QueueError(400, "bad_request", "Invalid item.")
             price = item.get("price_vnd", item.get("price"))
+            if price is None:
+                continue  # the poller sends null when a source shows no price
             if isinstance(price, bool) or not isinstance(price, (int, float)) or not 100_000 <= price <= 100_000_000:
                 raise QueueError(400, "bad_request", "Invalid price.")
         with self.lock:

@@ -9,3 +9,4 @@ Baseline before T0 (old style: 4–8.5 KB Vietnamese spec + "read these ~10 file
 After T0 (packet = AGENTS.md + contract + REPOMAP lines, ~6–7 KB):
 | Task | Agent | Tokens | Minutes | Fix attempts | Check |
 | --- | --- | --- | --- | --- | --- |
+| T-008a | codex | 101,348 (budget 60k) | ~40 | 0 + 3 lead fixes on review | pass |

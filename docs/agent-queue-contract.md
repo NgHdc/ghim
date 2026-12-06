@@ -32,7 +32,7 @@ Claiming a request marks it running for 15 minutes. An expired lease is queued a
 {"id":"<32 hex>","status":"ok","items":[],"tokens":16513,"seconds":54,"cheapest_google_vnd":8000000,"cheapest_agent_vnd":6890000,"saving_vnd":1110000}
 ```
 
-`status` is `ok`, `blocked`, `error`, or `daily_limit`. `items` has at most 60 entries, and each item price (`price_vnd` or `price`) must be numeric between 100,000 and 100,000,000 VND. An `ok` result completes the request (`done`); other worker statuses set it to `error`, with the worker payload under `result`. The result must arrive during the running lease; otherwise it returns 409. Unknown IDs return 404. A wrong or missing key returns 401.
+`status` is `ok`, `blocked`, `error`, or `daily_limit`. `items` has at most 60 entries, and each item price (`price_vnd` or `price`) must be `null` (no price shown) or a number between 100,000 and 100,000,000 VND. An `ok` result completes the request (`done`); other worker statuses set it to `error`, with the worker payload under `result`. The result must arrive during the running lease; otherwise it returns 409. Unknown IDs return 404. A wrong or missing key returns 401.
 
 Every queue call opportunistically deletes at most 20 request blobs older than seven days. The browser CORS policy allows the visitor's POST and GET calls from the existing app and localhost origins. Worker calls do not need browser CORS.
 

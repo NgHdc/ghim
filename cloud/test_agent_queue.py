@@ -136,7 +136,7 @@ def test_result_validation_and_error_status(setup):
     with pytest.raises(QueueError):
         queue.result({"id": request_id, "status": "ok", "items": []})
     queue.next()
-    for payload in ({"status": "unknown", "items": []}, {"status": "ok", "items": [{}]},
+    for payload in ({"status": "unknown", "items": []}, {"status": "ok", "items": ["not an object"]},
                     {"status": "ok", "items": [{"price": 100000001}]},
                     {"status": "ok", "items": [{"price": 100000}] * 61}):
         with pytest.raises(QueueError) as exc:
@@ -144,6 +144,14 @@ def test_result_validation_and_error_status(setup):
         assert exc.value.status == 400
     assert queue.result({"id": request_id, "status": "blocked", "items": []})["status"] == "error"
     assert queue.status(request_id)["result"]["status"] == "blocked"
+
+
+def test_result_accepts_missing_price(setup):
+    queue, _, clock, _ = setup
+    request_id = queue.request(body(clock))["id"]
+    queue.next()
+    items = [{"source": "traveloka", "price_vnd": None}, {"source": "traveloka", "price_vnd": 6890000}]
+    assert queue.result({"id": request_id, "status": "ok", "items": items, "saving_vnd": None})["status"] == "done"
 
 
 def test_cleanup_at_most_twenty(setup):

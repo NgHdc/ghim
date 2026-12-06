@@ -13,7 +13,7 @@ from collections import defaultdict, deque
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.middleware.cors import CORSMiddleware
 
 import ghim_flights_core as flights
@@ -117,7 +117,7 @@ async def agent_next(request: Request) -> JSONResponse:
     if not _worker_authorized(request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     job = await asyncio.to_thread(agent_queue.next)
-    return JSONResponse(job) if job is not None else JSONResponse(None, status_code=204)
+    return JSONResponse(job) if job is not None else Response(status_code=204)
 
 
 @app.post("/api/agent/result")
