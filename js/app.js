@@ -133,6 +133,7 @@
 
   /* ---------- bản đồ ---------- */
   let map = null;
+  let explore = null;
   let placeLayer, routeLayer, momentLayer;
   const markers = new Map();
 
@@ -387,6 +388,7 @@
           ${map && Array.isArray(p.ll) ? `<button class="btn btn-ghost" type="button" id="pdMap">${icon('i-pin')}<span>Xem trên bản đồ</span></button>` : ''}
         </div>
         <p class="credit" id="pdCredit"></p>
+        ${explore ? explore.nearbyFoodHTML(p) : ''}
       </div>`;
     setSaveButton($('#pdSave'), saved);
     const credit = (i) => {
@@ -792,7 +794,16 @@
       renderFilters(); renderGrid(); renderSavedCount();
       $('#dia-diem').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
-    $('#placeBody').addEventListener('click', (e) => { const b = e.target.closest('#pdSave'); if (b) toggleSaved(b.dataset.save); });
+    $('#placeBody').addEventListener('click', (e) => {
+      const save = e.target.closest('#pdSave');
+      if (save) { toggleSaved(save.dataset.save); return; }
+      const near = e.target.closest('[data-explore-pick]');
+      if (near && explore) {
+        $('#placeDialog').close();
+        explore.selectById(near.dataset.explorePick);
+        $('#ban-do').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+      }
+    });
     document.addEventListener('change', (e) => {
       const t = e.target;
       if (t.matches('input[type="file"][data-capture]')) handleCapture(t);
@@ -845,6 +856,9 @@
     initMap();
     renderAll();
     fitAll(false);
+    if (window.GhimExplore) explore = window.GhimExplore.mount(map, {
+      world: W, saved: state.saved, toggleSaved, openPlace
+    });
     renderMoments();
     loadMoments();
   }
