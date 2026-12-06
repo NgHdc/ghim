@@ -6,7 +6,7 @@
 | T-008b | codex | done | v0.8.0 | T-008a | Poller, "Nhờ agent tìm thêm" UI, PoC metrics |  |
 | T-008c | codex | done | v0.8.0 | T-008b | Move the agent queue to Upstash Redis (cheap polling) |  |
 | T-009 | agy | done | v0.8.0 | T-008c | Sister's one-page guide + 5 feedback questions |  |
-| T-010 | claude | todo | v0.8.0 | T-008b, T-009 | E2E from phone, security review, deploy, release v0.8.0, hand over link+invite |  |
+| T-010 | claude | done | v0.8.0 | T-008b, T-009 | E2E from phone, security review, deploy, release v0.8.0, hand over link+invite |  |
 | T-016 | codex | done | v0.9.0 |  | POI snapshot from OpenStreetMap (food first) + open-licence photos |  |
 | T-017 | codex | done | v0.9.0 | T-016 | Explore — food suggestions first, search a place, similar places on the map, bubble-tea finder |  |
 | T-018 | codex | done | v0.9.0 | T-017 | User-added "want to go" places (on device + export/import) |  |
