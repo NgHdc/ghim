@@ -201,7 +201,8 @@
     searched: false,
     focusDay: null,
     filters: { depSlots: new Set(), maxDur: 0, sort: 'price' },
-    lastSingle: null
+    lastSingle: null,
+    agentItems: []
   };
 
   /* ---------- bộ chọn ngày & đệm lịch giá ---------- */
@@ -1095,6 +1096,7 @@
   function sourceBadge(srcOrTicket) {
     if (srcOrTicket && typeof srcOrTicket === 'object' && srcOrTicket.source === 'manual') {
       const srcLabel = srcOrTicket.manualSource || 'Tự dán';
+      if (srcOrTicket.queueAgent) return '<span class="fl-src fl-src-manual">Traveloka · agent</span>';
       if (srcOrTicket.agent || (srcOrTicket.fromServer && (srcLabel === 'Traveloka' || srcLabel === 'Vietjet'))) {
         const hhmm = fmtHM(srcOrTicket.pastedAt);
         const label = hhmm ? `${srcLabel} · ${hhmm}` : srcLabel;
@@ -1322,7 +1324,7 @@
       Math.round(Number(t.price) || 0)
     ].join('|');
     // Ưu tiên bản ghi từ máy chủ (có nhãn "lưu lúc ..."), sau đó gộp localStorage chưa có trên máy chủ
-    for (const t of [...serverList, ...localList]) {
+    for (const t of [...state.agentItems, ...serverList, ...localList]) {
       const s = sig(t);
       if (seen.has(s)) continue;
       seen.add(s);
@@ -1787,6 +1789,13 @@
     saveState();
 
     state.searched = true;
+    state.agentItems = [];
+    window.dispatchEvent(new CustomEvent('ghim:flight-search', { detail: {
+      trip: q.tripMode === 'round' ? 'roundtrip' : 'oneway',
+      legs: q.tripMode === 'round'
+        ? [{ origin: q.origin, destination: q.dest, date: q.depart }, { origin: q.dest, destination: q.origin, date: q.ret }]
+        : [{ origin: q.origin, destination: q.dest, date: q.depart }]
+    } }));
     const isRT = q.tripMode === 'round';
     const nights = isRT ? dnum(q.ret) - dnum(q.depart) : 0;
     const range = q.flex
@@ -2077,6 +2086,11 @@
     saveState();
 
     state.searched = true;
+    state.agentItems = [];
+    state.lastSingle = null;
+    window.dispatchEvent(new CustomEvent('ghim:flight-search', { detail: {
+      trip: 'multicity', legs: m.legs.map((leg) => ({ origin: leg.origin, destination: leg.dest, date: leg.depart }))
+    } }));
     const seq = ++state.seq;
     const direct = String(m.direct);
     const today = todayISO();
@@ -3105,7 +3119,23 @@
 
   window.GhimFlights = {
     openPaste: openPasteDialog,
-    getRoute: () => readSingleForm()
+    getRoute: () => readSingleForm(),
+    addAgentResults: (items) => {
+      if (state.tripMode === 'multi' || !state.lastSingle || !Array.isArray(items)) return false;
+      const q = state.lastSingle.q;
+      const key = manualRouteKey(q);
+      const mapped = items.filter((it) => it.source === 'traveloka' && Number.isFinite(Number(it.price_vnd ?? it.price))
+        && Number(it.price_vnd ?? it.price) >= 100000 && Number(it.price_vnd ?? it.price) <= 100000000)
+        .map((it, index) => ({ ...mapServerManualItem({ ...it, id: `agent_${index}`, source: 'Traveloka',
+          price: Number(it.price_vnd ?? it.price), agent: true }, key, q), queueAgent: true, agentDate: it.date }));
+      if (q.tripMode === 'round') {
+        const outbound = mapped.filter((it) => it.agentDate === q.depart);
+        const inbound = mapped.filter((it) => it.agentDate === q.ret);
+        state.agentItems = pairOneWayLegsToRoundTrip(outbound, inbound, key, q).map((it) => ({ ...it, queueAgent: true }));
+      } else state.agentItems = mapped.filter((it) => it.agentDate === q.depart);
+      rerenderLastSingle();
+      return true;
+    }
   };
 
   init();
