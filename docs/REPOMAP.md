@@ -157,13 +157,37 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - fn run()
 - flags --route --no-deploy --dry-run --only --project --non-interactive
 
-## cloud/app.py (302 lines)
+## cloud/agent_queue.py (257 lines)
+- def now_utc()
+- def stamp(value: dt.datetime)
+- def parse_stamp(value: str)
+- class Store(Protocol)
+- class MemoryStore
+- class BlobStore
+- def default_store()
+- class QueueError(ValueError)
+- class AgentQueue
+- env BLOB_READ_WRITE_TOKEN AGENT_INVITE_HASHES AGENT_ALLOW_VIETJET
+
+## cloud/app.py (360 lines)
 - _error(status: int, code: str, message: str)
 - _limited(ip: str)
 - _cached(key: str)
 - _store(key: str, value: Any, ttl: int)
 - _cache_response(data: dict[str, Any], ttl: int)
 - _qs(request: Request)
+- _agent_error(exc: QueueError)
+- _worker_authorized(request: Request)
+- route POST /api/agent/request -> agent_request
+- def agent_request(request: Request)
+- route GET /api/agent/status -> agent_status
+- def agent_status(request: Request)
+- route GET /api/agent/next -> agent_next
+- def agent_next(request: Request)
+- route POST /api/agent/result -> agent_result
+- def agent_result(request: Request)
+- route GET /api/agent/health -> agent_health
+- def agent_health()
 - route GET /api/flights/status -> status
 - def status()
 - route GET /api/live/status -> live_status
@@ -182,7 +206,7 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - def av_calendar(request: Request)
 - route GET /api/places -> places
 - def places(request: Request)
-- env TRAVELPAYOUTS_TOKEN
+- env AGENT_WORKER_KEY TRAVELPAYOUTS_TOKEN
 
 ## cloud/ghim_flights_core.py (924 lines)
 - _cache_get(key: str)
@@ -209,6 +233,20 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - _fetch_google_flights( )
 - _fetch_google_dates( )
 - env USD_VND
+
+## cloud/test_agent_queue.py (166 lines)
+- class Clock
+- def setup(monkeypatch)
+- def body(clock, invite="sister", sources=None)
+- def claim(client)
+- def test_invite_defaults_and_http_cycle(setup)
+- def test_visitor_post_cors(setup)
+- def test_input_validation_and_vietjet_gate(setup, monkeypatch)
+- def test_pending_and_daily_limits(setup)
+- def test_expiry_and_lease_requeue(setup)
+- def test_result_validation_and_error_status(setup)
+- def test_result_accepts_missing_price(setup)
+- def test_cleanup_at_most_twenty(setup)
 
 ## cloud/test_app.py (55 lines)
 - class CloudApiTests(unittest.TestCase)
@@ -281,6 +319,17 @@ Static UI: index.html + css/ + js/ (globals on window). Data: data/*.js|json. Do
 - test "5. Nhiều chuyến liên tiếp (Vietjet + EVA Air + STARLUX)"
 - test "6. Bỏ qua dòng rác, bộ lọc giờ, quảng cáo khuyến mãi không có chuyến bay"
 - test "7. Kiểm tra các hàm trợ giúp parsePrice / parseDuration / parseStops / matchAir…"
+
+## tests/poi-build.test.mjs (115 lines)
+- test "query includes all requested sources in one bbox request"
+- test "category mapping prioritizes bubble tea and food"
+- test "normalizer keeps useful attributes, centers ways, and deduplicates nearby names"
+- test "licence filter accepts only approved open licences and requires attribution"
+- test "Commons batches Wikidata and imageinfo, applying only licensed photos"
+- test "failed server retries preserve existing snapshot files"
+- test "fixture build writes equivalent JSON and file-friendly JS"
+- test "Wikimedia rate limit still permits a photo-free POI snapshot"
+- test "fitSize trims minor shrines before food"
 
 ## tests/public-prices.test.mjs (26 lines)
 - test "watchlist kiểm tra ngày, IATA, số tuyến và flex"

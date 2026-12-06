@@ -1,13 +1,14 @@
 import { readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { addCommonsPhotos } from './commons-photos.mjs';
+import { addCommonsPhotos, UA } from './commons-photos.mjs';
 
 export const BBOX = '24.95,121.40,25.20,121.80';
 export const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 export const BACKOFF_MS = [5000, 10000, 20000, 40000];
 export const SOURCE = '© OpenStreetMap contributors (ODbL)';
 export const MAX_JS_BYTES = 1_200_000;
+export const MAX_TEMPLES = 500;
 export const CATEGORIES = ['food', 'sight', 'view', 'museum', 'temple', 'market', 'park', 'cafe', 'bubbletea', 'books', 'music'];
 
 export function overpassQuery() {
@@ -115,6 +116,12 @@ export function fitSize(items, generatedAt, maxBytes = MAX_JS_BYTES) {
     snapshot = makeSnapshot(work, generatedAt);
     if (size() <= maxBytes) return snapshot;
   }
+  // Small neighbourhood shrines dominate the temple count; keep notable ones (photo/wikidata first) before touching food.
+  const temples = work.filter(item => item.cat === 'temple').sort((a, b) => Number(!!b.photo) - Number(!!a.photo) || quality(b) - quality(a) || a.id.localeCompare(b.id));
+  const keepTemples = new Set(temples.slice(0, MAX_TEMPLES).map(item => item.id));
+  work = work.filter(item => item.cat !== 'temple' || keepTemples.has(item.id));
+  snapshot = makeSnapshot(work, generatedAt);
+  if (size() <= maxBytes) return snapshot;
   const keepFood = new Set(foodRank.slice(0, Math.max(1500, Math.min(3000, foodRank.length))).map(item => item.id));
   work = work.filter(item => item.cat !== 'food' || keepFood.has(item.id));
   snapshot = makeSnapshot(work, generatedAt);
@@ -166,7 +173,7 @@ export async function fetchOverpass({ fetchImpl = fetch, sleep = ms => new Promi
   for (const server of servers) {
     for (let attempt = 0; attempt <= backoff.length; attempt++) {
       try {
-        const response = await fetchImpl(server, { method: 'POST', headers: { 'User-Agent': 'ghim-poi/1.0', 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: new URLSearchParams({ data: overpassQuery() }), signal: AbortSignal.timeout(210_000) });
+        const response = await fetchImpl(server, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: new URLSearchParams({ data: overpassQuery() }), signal: AbortSignal.timeout(210_000) });
         if (!response.ok) throw new Error(`${server}: HTTP ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data.elements)) throw new Error(`${server}: invalid Overpass response`);

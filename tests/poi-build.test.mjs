@@ -102,3 +102,13 @@ test('Wikimedia rate limit still permits a photo-free POI snapshot', async () =>
     } finally { console.warn = originalWarn; }
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('fitSize trims minor shrines before food', async () => {
+  const { fitSize, jsText, MAX_TEMPLES } = await import('../scripts/poi/build-poi.mjs');
+  const item = (cat, n) => ({ id: `osm:n${cat}${n}`, name: `${cat} ${n} ${'x'.repeat(60)}`, cat, tags: cat === 'food' ? { cuisine: ['noodle'] } : {}, ll: [25, 121.5] });
+  const items = [...Array.from({ length: 1600 }, (_, n) => item('food', n)), ...Array.from({ length: MAX_TEMPLES + 900 }, (_, n) => item('temple', n))];
+  const full = Buffer.byteLength(jsText(fitSize(items, 't', Infinity)));
+  const snap = fitSize(items, 't', full - 50_000);
+  assert.equal(snap.count_by_cat.food, 1600);
+  assert.equal(snap.count_by_cat.temple, MAX_TEMPLES);
+});

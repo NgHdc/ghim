@@ -1,3 +1,4 @@
+export const UA = 'ghim-poi/1.0 (+https://ghim-travel.web.app; offline POI snapshot, 1 req/s)';
 const WIKIDATA = 'https://www.wikidata.org/w/api.php';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 
@@ -19,7 +20,7 @@ export function photoFromImageInfo(page) {
   const info = page?.imageinfo?.[0];
   const licence = stripHtml(info?.extmetadata?.LicenseShortName?.value);
   const by = stripHtml(info?.extmetadata?.Artist?.value);
-  const thumb = info?.thumburl;
+  const thumb = String(info?.thumburl || '').split('?')[0]; // drop utm_* tracking params
   const source = info?.descriptionurl;
   if (!allowedLicence(licence) || !by || !thumb || !source ||
       !thumb.startsWith('https://') || !source.startsWith('https://commons.wikimedia.org/')) return null;
@@ -40,7 +41,7 @@ export async function addCommonsPhotos(items, { fetchImpl = fetch, sleep = ms =>
     const delay = Math.max(0, 1000 - (now() - lastRequest));
     if (delay) await sleep(delay);
     lastRequest = now();
-    const response = await fetchImpl(url, { headers: { 'User-Agent': 'ghim-poi/1.0', Accept: 'application/json' } });
+    const response = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
     if (!response.ok) throw new Error(`Commons/Wikidata HTTP ${response.status}`);
     return response.json();
   }
