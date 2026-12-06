@@ -4,6 +4,12 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+
+## [0.8.0] — 2026-12-06 · Nhờ agent tìm vé, ăn gì đi đâu
+- Hàng đợi agent chuyển sang Upstash Redis: máy ở nhà hỏi việc 30 giây/lần chỉ tốn 3 lệnh (Vercel Blob gói miễn phí sẽ bị khoá sau ~6 giờ).
+- Kho địa điểm Đài Bắc + Tân Bắc từ OpenStreetMap (2 509 quán ăn, 1 053 quán trà sữa, 393 ảnh giấy phép mở từ Wikimedia Commons); tìm theo món tiếng Việt (mì bò, lẩu, ăn chay…) và nơi tương tự theo món.
+- Ghi chú 15 chuỗi trà sữa và bảng độ ngọt/đá (`data/poi-notes-vi.json`); hướng dẫn thử cho người được mời (`docs/HUONG-DAN-THU-NGHIEM.md`).
+- Bảo mật: dữ liệu agent được lọc trước khi hiện trên trang.
 - Thêm hàng đợi agent cho khách có mã mời: hiển thị trạng thái chờ/đang đọc, ghép giá Traveloka vào danh sách vé và thông báo so với Google. Poller trên máy chủ có chế độ thử, thống kê PoC và tạm ngưng Vietjet 24 giờ khi bị chặn.
 - Nơi muốn đi của bạn: thêm từ tìm kiếm, ghim trên bản đồ hoặc liên kết Google Maps; sửa, xoá có hoàn tác và chuyển thiết bị bằng tệp JSON. Ảnh riêng lưu trên thiết bị.
 - Khám phá địa điểm: tìm theo tên, món ăn và loại địa điểm; gợi ý quán ăn/trà sữa gần đây, nơi tương tự trên bản đồ, lưu và chỉ đường.
