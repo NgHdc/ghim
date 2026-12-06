@@ -3,6 +3,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
+    "poi": "node scripts/poi/build-poi.mjs",
     "serve:static": "node scripts/serve-static.mjs",
     "dev": "node server.mjs",
     "update-prices": "node worker/update-prices.mjs",
