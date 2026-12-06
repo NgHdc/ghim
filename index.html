@@ -92,6 +92,22 @@
             <button type="button" class="chip" data-explore-near="bubbletea" aria-pressed="false">Trà sữa gần đây</button>
           </div>
         </div>
+        <div class="explore-map-tools">
+          <div class="explore-map-row" role="group" aria-label="Trên bản đồ">
+            <span class="explore-map-label">Trên bản đồ:</span>
+            <button type="button" class="chip" data-explore-layer="bubbletea" aria-pressed="false">Tất cả quán trà sữa</button>
+            <button type="button" class="chip" data-explore-layer="food" aria-pressed="false">Tất cả quán ăn</button>
+          </div>
+          <div class="explore-chain-wrap" id="exploreChainWrap" hidden>
+            <span class="explore-map-label">Chuỗi trà:</span>
+            <div class="explore-chain-chips" id="exploreChainChips" role="group" aria-label="Lọc chuỗi trà sữa"></div>
+          </div>
+          <p class="explore-map-status" id="exploreMapStatus" role="status" hidden></p>
+          <details class="explore-order-guide" id="exploreOrderGuide" hidden>
+            <summary>Cách gọi trà sữa</summary>
+            <div id="exploreOrderTables"></div>
+          </details>
+        </div>
         <div class="explore-results" id="exploreResults">
           <div class="explore-results-head"><div><h3 id="exploreHeading">Quán ăn gần đây</h3><p id="exploreStatus" role="status"></p></div><button id="exploreClose" type="button" aria-label="Đóng danh sách">×</button></div>
           <ul id="exploreList" aria-label="Kết quả địa điểm"></ul>
@@ -644,6 +660,7 @@
 
 <script src="data/world.js" defer></script>
 <script src="data/poi-tw.js" defer></script>
+<script src="data/poi-notes-vi.js" defer></script>
 <script src="data/credits.js"></script>
 <script src="data/places-vi.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

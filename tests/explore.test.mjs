@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const require = createRequire(import.meta.url);
-const { normalise, search, similar, nearby, distanceKm, openNow } = require('../js/explore.js');
+const { normalise, search, similar, nearby, distanceKm, openNow, teaBrand, topTeaBrands, filterTea, popupHTML } = require('../js/explore.js');
 const item = (id, name, cat, ll, tags = {}) => ({ id, name, cat, ll, tags });
 
 test('normalise strips Vietnamese marks including đ', () => {
@@ -80,4 +82,37 @@ test('similar infers the dish from the shop name when cuisine is missing', () =>
   const origin = item('o', '瑪岌牛肉麵', 'food', [25.04, 121.5]);
   const items = [origin, item('x', '好享宴小館', 'food', [25.0401, 121.5]), item('b', '老王原汁牛肉麵', 'food', [25.05, 121.5])];
   assert.equal(similar(origin, items)[0].id, 'b');
+});
+
+test('browser notes script matches the JSON source exactly', () => {
+  const source = JSON.parse(readFileSync(new URL('../data/poi-notes-vi.json', import.meta.url), 'utf8'));
+  const context = { window: {} };
+  runInNewContext(readFileSync(new URL('../data/poi-notes-vi.js', import.meta.url), 'utf8'), context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.window.POI_NOTES_VI)), source);
+});
+
+test('tea brands normalise Comebuy and rank the top eight', () => {
+  const notes = [{ brand: 'COMEBUY', name_vi: 'COMEBUY' }];
+  const items = [
+    ...Array.from({ length: 10 }, (_, i) => ({ ...item(`c${i}`, 'Comebuy branch', 'bubbletea', [25, 121]), brand: i % 2 ? 'Comebuy' : 'COMEBUY' })),
+    ...Array.from({ length: 9 }, (_, i) => ({ ...item(`l${i}`, '50嵐 branch', 'bubbletea', [25, 121]), brand: '50嵐' })),
+    ...Array.from({ length: 8 }, (_, i) => item(`b${i}`, `Brand ${i}`, 'bubbletea', [25, 121])),
+    item('food', 'COMEBUY', 'food', [25, 121])
+  ];
+  assert.equal(teaBrand(items[1], notes), 'COMEBUY');
+  const top = topTeaBrands(items, notes);
+  assert.equal(top.length, 8);
+  assert.deepEqual(top.slice(0, 2).map(({ brand, count }) => [brand, count]), [['COMEBUY', 10], ['50嵐', 9]]);
+  assert.equal(filterTea(items.filter((p) => p.cat === 'bubbletea'), 'COMEBUY', top, notes).length, 10);
+  assert.equal(filterTea(items.filter((p) => p.cat === 'bubbletea'), 'other', top, notes).length, 2);
+});
+
+test('popup escapes place data and includes ordering tip', () => {
+  const place = { ...item('x', '<script>alert(1)</script>', 'bubbletea', [25, 121]), name_en: '<img onerror=alert(1)>', brand: '50嵐', hours: '<b>24h</b>' };
+  const html = popupHTML(place, { signature: '四季春', tip: '<script>tip</script>' });
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('&lt;img onerror=alert(1)&gt;'));
+  assert.ok(html.includes('&lt;script&gt;tip&lt;/script&gt;'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(html.includes('data-explore-add="x"'));
 });

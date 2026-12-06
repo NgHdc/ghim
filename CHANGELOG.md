@@ -4,6 +4,7 @@ Ghi theo [Semantic Versioning](https://semver.org/lang/vi/). Mỗi phiên bản 
 Các mục trước 0.5.0 làm trước khi có git, nên không có tag riêng; ghi lại để biết lịch sử.
 
 ## [Chưa phát hành]
+- Thêm lớp bản đồ toàn bộ quán trà sữa và quán ăn, lọc chuỗi trà sữa, mẹo gọi món và bảng độ ngọt/đá để xem từ xa.
 
 ## [0.8.0] — 2026-12-06 · Nhờ agent tìm vé, ăn gì đi đâu
 - Hàng đợi agent chuyển sang Upstash Redis: máy ở nhà hỏi việc 30 giây/lần chỉ tốn 3 lệnh (Vercel Blob gói miễn phí sẽ bị khoá sau ~6 giờ).
