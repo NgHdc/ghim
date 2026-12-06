@@ -191,6 +191,7 @@
     liveEnabled: false,
     liveAvailable: false,
     agentEnabled: false,
+    agentEngine: 'agy',
     agentMock: false,
     agentTtl: { traveloka: 60, vietjet: 60 },
     agentPollTimer: null,
@@ -200,7 +201,8 @@
     searched: false,
     focusDay: null,
     filters: { depSlots: new Set(), maxDur: 0, sort: 'price' },
-    lastSingle: null
+    lastSingle: null,
+    agentItems: []
   };
 
   /* ---------- bộ chọn ngày & đệm lịch giá ---------- */
@@ -1033,6 +1035,7 @@
       state.liveEnabled = Boolean(liveBody && liveBody.enabled);
       state.liveAvailable = Boolean(liveBody && liveBody.available);
       state.agentEnabled = Boolean(body.agent && body.agent.enabled);
+      state.agentEngine = body.agent?.engine || 'agy';
       state.agentMock = Boolean(body.agent && body.agent.mock);
       if (body.agent && body.agent.ttl_min) {
         state.agentTtl = {
@@ -1093,6 +1096,7 @@
   function sourceBadge(srcOrTicket) {
     if (srcOrTicket && typeof srcOrTicket === 'object' && srcOrTicket.source === 'manual') {
       const srcLabel = srcOrTicket.manualSource || 'Tự dán';
+      if (srcOrTicket.queueAgent) return '<span class="fl-src fl-src-manual">Traveloka · agent</span>';
       if (srcOrTicket.agent || (srcOrTicket.fromServer && (srcLabel === 'Traveloka' || srcLabel === 'Vietjet'))) {
         const hhmm = fmtHM(srcOrTicket.pastedAt);
         const label = hhmm ? `${srcLabel} · ${hhmm}` : srcLabel;
@@ -1320,7 +1324,7 @@
       Math.round(Number(t.price) || 0)
     ].join('|');
     // Ưu tiên bản ghi từ máy chủ (có nhãn "lưu lúc ..."), sau đó gộp localStorage chưa có trên máy chủ
-    for (const t of [...serverList, ...localList]) {
+    for (const t of [...state.agentItems, ...serverList, ...localList]) {
       const s = sig(t);
       if (seen.has(s)) continue;
       seen.add(s);
@@ -1586,7 +1590,7 @@
       const legNote = total > 1 ? `, chặng ${activeIdx + 1}/${total}` : '';
       return {
         kind: 'loading',
-        text: `Đang cập nhật giá ${label} qua Chrome của bạn (khoảng 1–2 phút${legNote})…`
+        text: `Đang cập nhật giá ${label} qua trình duyệt của bạn (${state.agentEngine === 'agy' ? 'Agy · Gemini' : 'Claude'}, khoảng 1–2 phút${legNote})…`
       };
     }
 
@@ -1615,7 +1619,7 @@
       const unit = source === 'vietjet' ? 'hạng vé (chưa gồm thuế phí)' : 'chuyến';
       return {
         kind: 'ok',
-        text: `${label}: cập nhật ${hhmm}, ${count} ${unit}, ${fmtTokens(tokens)} token (~${fmtUsd(cost)})`
+        text: `${label}: cập nhật ${hhmm}, ${count} ${unit}, ${fmtTokens(tokens)} token${doneJobs.some((j) => j.engine === 'agy') ? '' : ` (~${fmtUsd(cost)})`}`
       };
     }
 
@@ -1643,7 +1647,7 @@
       if (tv && tv.runs) parts.push(`${tv.runs} lượt Traveloka`);
       if (vj && vj.runs) parts.push(`${vj.runs} lượt Vietjet`);
       const label = parts.length ? parts.join(', ') : `${t.runs} lượt`;
-      el.agentCost.textContent = `Hôm nay: ${label}, ${fmtTokens(t.tokens)} token, ~${fmtUsd(t.cost_usd)}`;
+      el.agentCost.textContent = `Hôm nay: ${label}, ${fmtTokens(t.tokens)} token${res.engine === 'agy' ? '' : `, ~${fmtUsd(t.cost_usd)}`}`;
       el.agentCost.hidden = false;
     } catch { /* bỏ qua */ }
   }
@@ -1785,6 +1789,13 @@
     saveState();
 
     state.searched = true;
+    state.agentItems = [];
+    window.dispatchEvent(new CustomEvent('ghim:flight-search', { detail: {
+      trip: q.tripMode === 'round' ? 'roundtrip' : 'oneway',
+      legs: q.tripMode === 'round'
+        ? [{ origin: q.origin, destination: q.dest, date: q.depart }, { origin: q.dest, destination: q.origin, date: q.ret }]
+        : [{ origin: q.origin, destination: q.dest, date: q.depart }]
+    } }));
     const isRT = q.tripMode === 'round';
     const nights = isRT ? dnum(q.ret) - dnum(q.depart) : 0;
     const range = q.flex
@@ -2075,6 +2086,11 @@
     saveState();
 
     state.searched = true;
+    state.agentItems = [];
+    state.lastSingle = null;
+    window.dispatchEvent(new CustomEvent('ghim:flight-search', { detail: {
+      trip: 'multicity', legs: m.legs.map((leg) => ({ origin: leg.origin, destination: leg.dest, date: leg.depart }))
+    } }));
     const seq = ++state.seq;
     const direct = String(m.direct);
     const today = todayISO();
@@ -3085,7 +3101,7 @@
       }
     }
     if (el.autoTraveloka) el.autoTraveloka.checked = loadBoolPref(LS_AUTO_TRAVELOKA, true);
-    if (el.autoVietjet) el.autoVietjet.checked = loadBoolPref(LS_AUTO_VIETJET, true);
+    if (el.autoVietjet) el.autoVietjet.checked = loadBoolPref(LS_AUTO_VIETJET, false);
     applyCountryDefaults(pickCountry(), false);
     wire();
     setTripMode(saved && saved.tripMode ? saved.tripMode : 'round');
@@ -3103,7 +3119,30 @@
 
   window.GhimFlights = {
     openPaste: openPasteDialog,
-    getRoute: () => readSingleForm()
+    getRoute: () => readSingleForm(),
+    addAgentResults: (items) => {
+      if (state.tripMode === 'multi' || !state.lastSingle || !Array.isArray(items)) return false;
+      const q = state.lastSingle.q;
+      const key = manualRouteKey(q);
+      const mapped = items.filter((it) => it.source === 'traveloka' && Number.isFinite(Number(it.price_vnd ?? it.price))
+        && Number(it.price_vnd ?? it.price) >= 100000 && Number(it.price_vnd ?? it.price) <= 100000000)
+        .map((it, index) => {
+          // Agent data comes from a third-party page: keep only plain fields; times are rendered unescaped below.
+          const hm = (v) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? v : '');
+          const safe = { airline: String(it.airline || '').slice(0, 80), dep_time: hm(it.dep_time), arr_time: hm(it.arr_time),
+            day_offset: Math.min(2, Math.max(0, Number(it.day_offset) || 0)), duration: Number(it.duration_min ?? it.duration) || undefined,
+            stops: Number.isInteger(it.stops) ? it.stops : undefined, baggage: String(it.baggage || '').slice(0, 80) };
+          return { ...mapServerManualItem({ ...safe, id: `agent_${index}`, source: 'Traveloka',
+            price: Number(it.price_vnd ?? it.price), agent: true }, key, q), queueAgent: true, agentDate: it.date };
+        });
+      if (q.tripMode === 'round') {
+        const outbound = mapped.filter((it) => it.agentDate === q.depart);
+        const inbound = mapped.filter((it) => it.agentDate === q.ret);
+        state.agentItems = pairOneWayLegsToRoundTrip(outbound, inbound, key, q).map((it) => ({ ...it, queueAgent: true }));
+      } else state.agentItems = mapped.filter((it) => it.agentDate === q.depart);
+      rerenderLastSingle();
+      return true;
+    }
   };
 
   init();

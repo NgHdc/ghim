@@ -13,10 +13,14 @@ from collections import defaultdict, deque
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.middleware.cors import CORSMiddleware
 
 import ghim_flights_core as flights
+try:
+    from .agent_queue import QueueError, default_queue
+except ImportError:  # Vercel and uvicorn import app.py as a top-level module.
+    from agent_queue import QueueError, default_queue
 
 flights.CACHE_TTL_SEC = 3600
 flights.DATES_CACHE_TTL_SEC = 21600
@@ -29,7 +33,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"https://ghim-travel\.(?:web\.app|firebaseapp\.com)|http://(?:localhost|127\.0\.0\.1)(?::\d+)?",
-    allow_methods=["GET", "HEAD", "OPTIONS"],
+    allow_methods=["GET", "HEAD", "OPTIONS", "POST"],
     allow_headers=["Accept", "Content-Type"],
 )
 
@@ -39,6 +43,7 @@ _cache: dict[str, tuple[float, Any]] = {}
 _cache_lock = threading.Lock()
 IATA = re.compile(r"^[A-Z]{3}$")
 MONTH = re.compile(r"^\d{4}-(?:0[1-9]|1[0-2])$")
+agent_queue = default_queue()
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
@@ -76,6 +81,59 @@ def _cache_response(data: dict[str, Any], ttl: int) -> JSONResponse:
 
 def _qs(request: Request) -> dict[str, list[str]]:
     return {key: request.query_params.getlist(key) for key in request.query_params}
+
+
+def _agent_error(exc: QueueError) -> JSONResponse:
+    return _error(exc.status, exc.code, str(exc))
+
+
+def _worker_authorized(request: Request) -> bool:
+    import hmac
+
+    key = os.environ.get("AGENT_WORKER_KEY", "")
+    header = request.headers.get("authorization", "")
+    return bool(key) and header.startswith("Bearer ") and hmac.compare_digest(header[7:], key)
+
+
+@app.post("/api/agent/request")
+async def agent_request(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+        return JSONResponse(await asyncio.to_thread(agent_queue.request, body))
+    except (ValueError, TypeError) as exc:
+        return _agent_error(exc) if isinstance(exc, QueueError) else _error(400, "bad_request", "Invalid JSON.")
+
+
+@app.get("/api/agent/status")
+async def agent_status(request: Request) -> JSONResponse:
+    try:
+        return JSONResponse(await asyncio.to_thread(agent_queue.status, request.query_params.get("id", "")))
+    except QueueError as exc:
+        return _agent_error(exc)
+
+
+@app.get("/api/agent/next")
+async def agent_next(request: Request) -> JSONResponse:
+    if not _worker_authorized(request):
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    job = await asyncio.to_thread(agent_queue.next)
+    return JSONResponse(job) if job is not None else Response(status_code=204)
+
+
+@app.post("/api/agent/result")
+async def agent_result(request: Request) -> JSONResponse:
+    if not _worker_authorized(request):
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    try:
+        body = await request.json()
+        return JSONResponse(await asyncio.to_thread(agent_queue.result, body))
+    except (ValueError, TypeError) as exc:
+        return _agent_error(exc) if isinstance(exc, QueueError) else _error(400, "bad_request", "Invalid JSON.")
+
+
+@app.get("/api/agent/health")
+async def agent_health() -> JSONResponse:
+    return JSONResponse(await asyncio.to_thread(agent_queue.health))
 
 
 @app.get("/api/flights/status")

@@ -1,0 +1,13 @@
+{
+  "task": "T-000",
+  "agent": "codex",
+  "status": "pass",
+  "commit": "abc1234",
+  "files_changed": [],
+  "tests": "N passed",
+  "metrics": {},
+  "blockers": [],
+  "notes": "<= 500 chars, only what the lead must know",
+  "tokens_used": 0,
+  "minutes": 0
+}

@@ -440,3 +440,9 @@
   gap: .6rem;
   margin: 1rem 0;
 }
+.fl-agent-request-entry { margin-top: 1.5rem; }
+.fl-agent-request { padding: 1rem; border: 1px solid var(--line, #d8d4cf); border-radius: 14px; background: var(--card, #fff); }
+.fl-agent-request-form { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .75rem; }
+.fl-agent-request-form input { min-width: 12rem; max-width: 22rem; flex: 1; padding: .55rem .7rem; border: 1px solid #aaa; border-radius: 8px; }
+#flAgentRequestStatus { margin: .8rem 0 0; }
+#flAgentRequestResults ul { margin: .5rem 0 0; padding-left: 1.25rem; }

@@ -1,0 +1,7 @@
+{
+  "entities": {"Q123":{"claims":{"P18":[{"mainsnak":{"datavalue":{"value":"Temple.jpg"}}}]}},"Q456":{"claims":{"P18":[{"mainsnak":{"datavalue":{"value":"Park.jpg"}}}]}}},
+  "query": {"pages": {
+    "1":{"title":"File:Temple.jpg","imageinfo":[{"thumburl":"https://upload.wikimedia.org/temple.jpg","descriptionurl":"https://commons.wikimedia.org/wiki/File:Temple.jpg","extmetadata":{"LicenseShortName":{"value":"CC BY-SA 4.0"},"Artist":{"value":"<a href='x'>Photo Artist</a> &amp; Friends"}}}]},
+    "2":{"title":"File:Park.jpg","imageinfo":[{"thumburl":"https://upload.wikimedia.org/park.jpg","descriptionurl":"https://commons.wikimedia.org/wiki/File:Park.jpg","extmetadata":{"LicenseShortName":{"value":"All rights reserved"},"Artist":{"value":"Someone"}}}]}
+  }}
+}

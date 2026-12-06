@@ -19,3 +19,19 @@ Mục tiêu: giá đúng từng ngày (live), tra tự do, nhiều chặng, theo
 2. Phụ: Aviasales Data API cho lịch giá cả tháng và gợi ý ngày gần nhất.
 3. Dự phòng tuỳ chọn: SerpApi (gói miễn phí 250 lượt/tháng) — cắm vào cùng giao diện nguồn khi fast-flights lỗi; dùng `price_insights` để nói "giá hiện tại thấp/thường/cao".
 4. Theo dõi giá theo thời gian: tự lưu lịch sử (track.mjs) từ fast-flights + Aviasales, 1–2 lượt/ngày cho vài tuyến — tránh gọi Google nhiều.
+
+## Verified lessons (agents: read BEFORE any web search)
+| Date | Source | Finding | Verified? |
+| --- | --- | --- | --- |
+| 2026-12-06 | PyPI `flights==0.11.1` (fli) | Google Flights internal API; `SearchFlights().build_flight_booking_url(item, currency="VND", language="vi")` → exact-flight `/travel/flights/booking?tfs=` URL. ~0.5 s/search, works on Vercel. Primary source. | yes |
+| 2026-12-06 | fast-flights 3.1.0 | Kept as fallback only. | yes |
+| 2026-12-06 | Traveloka via Agy + Playwright MCP (Brave extension) | Works read-only: NO `browser_snapshot` (page too big → hang); `browser_wait_for` 12 s, then `browser_evaluate` scroll + `innerText.slice(0,15000)`. ~29k tokens, ~1 min, 10 flights. | yes |
+| 2026-12-06 | vietjetair.com | AWS WAF + CAPTCHA blocks the agent (cost 85k tokens). Never try to bypass. Default OFF; only with `AGENT_ALLOW_VIETJET=1`; auto-disable 24 h after a `blocked`. | yes |
+| 2026-12-06 | Vercel Python | Needs `[tool.vercel] entrypoint = "app:app"` in pyproject. Free; Blob store `ghim-queue` (private) used instead of Upstash. | yes |
+
+## Traps
+- Node on Windows cannot `spawn` a `.cmd` directly (EINVAL): go through `cmd.exe /d /c`.
+- Git Bash mangles `/c` args and backslash env paths: `MSYS_NO_PATHCONV=1`, forward slashes.
+- Python printing Vietnamese on Windows: `PYTHONUTF8=1`.
+- Codex sandbox cannot authenticate Agy: use mocks (`BROWSER_AGENT_MOCK=1`); the lead runs real agent passes.
+| 2026-12-06 | Vercel Blob Hobby pricing (vercel.com/docs/vercel-blob/usage-and-pricing) | Included: 10,000 Simple ops (head/URL read on cache MISS), 2,000 Advanced ops (put, copy, **list**); delete free. Over the limit → Blob unusable for 30 days. T-008a queue does ~3 Advanced ops per worker poll (cleanup list + list + worker_last_seen put) → limit hit after ~6 h of 30 s polling. Never list/put on a polling path. | yes |

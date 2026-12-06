@@ -3,9 +3,15 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
+    "poi": "node scripts/poi/build-poi.mjs",
     "serve:static": "node scripts/serve-static.mjs",
     "dev": "node server.mjs",
+    "agent-poller": "node worker/agent-poller.mjs",
     "update-prices": "node worker/update-prices.mjs",
-    "update-prices:dry": "node worker/update-prices.mjs --dry-run"
+    "update-prices:dry": "node worker/update-prices.mjs --dry-run",
+    "repomap": "node scripts/repomap.mjs",
+    "board": "node scripts/agents/board.mjs",
+    "board:next": "node scripts/agents/board.mjs next --json",
+    "packet": "node scripts/agents/board.mjs packet"
   }
 }

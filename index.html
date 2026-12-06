@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/flights.css">
 <link rel="stylesheet" href="css/price-tracker.css">
 <link rel="stylesheet" href="css/datepicker.css">
+<link rel="stylesheet" href="css/explore.css">
 </head>
 <body>
 <a class="skip" href="#ban-do">Bỏ qua tới bản đồ</a>
@@ -80,6 +81,22 @@
         </div>
         <nav class="countries" id="countries" aria-label="Chọn quốc gia"></nav>
       </div>
+      <div class="explore" id="explore" aria-label="Khám phá địa điểm">
+        <div class="explore-top">
+          <div class="explore-search-wrap">
+            <label for="exploreSearch">Ăn gì, đi đâu?</label>
+            <input id="exploreSearch" type="search" role="combobox" aria-autocomplete="list" aria-controls="exploreList" aria-expanded="false" autocomplete="off" placeholder="Mì bò, Tượng Sơn, chợ đêm…">
+          </div>
+          <div class="explore-chips" role="group" aria-label="Gợi ý gần đây">
+            <button type="button" class="chip" data-explore-near="food" aria-pressed="true">Quán ăn gần đây</button>
+            <button type="button" class="chip" data-explore-near="bubbletea" aria-pressed="false">Trà sữa gần đây</button>
+          </div>
+        </div>
+        <div class="explore-results" id="exploreResults">
+          <div class="explore-results-head"><div><h3 id="exploreHeading">Quán ăn gần đây</h3><p id="exploreStatus" role="status"></p></div><button id="exploreClose" type="button" aria-label="Đóng danh sách">×</button></div>
+          <ul id="exploreList" aria-label="Kết quả địa điểm"></ul>
+        </div>
+      </div>
       <div class="map-layout">
         <div class="map-frame">
           <div id="map" class="map" role="region" aria-label="Bản đồ địa điểm và khoảnh khắc"></div>
@@ -90,6 +107,7 @@
           <p class="fine" id="dayStatus" role="status"></p>
         </div>
       </div>
+      <p class="fine my-pin-hint">Giữ tay hoặc bấm chuột phải trên bản đồ để thêm nơi muốn đi.</p>
     </div>
   </section>
 
@@ -151,7 +169,7 @@
             <label class="fl-check"><input type="checkbox" id="flDirect" name="direct"><span>Chỉ bay thẳng</span></label>
             <label class="fl-check" id="flFlexWrap"><input type="checkbox" id="flFlex" name="flex"><span>Linh hoạt ±3 ngày</span></label>
             <label class="fl-check fl-check-agent" id="flAutoTravelokaWrap" hidden><input type="checkbox" id="flAutoTraveloka" checked><span>Tự cập nhật Traveloka</span></label>
-            <label class="fl-check fl-check-agent" id="flAutoVietjetWrap" hidden><input type="checkbox" id="flAutoVietjet" checked><span>Tự cập nhật Vietjet</span></label>
+            <label class="fl-check fl-check-agent" id="flAutoVietjetWrap" hidden><input type="checkbox" id="flAutoVietjet"><span>Tự cập nhật Vietjet (hay bị chặn)</span></label>
           </div>
           <button class="btn btn-primary fl-submit" type="submit" id="flSubmit">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Tìm vé rẻ nhất</span>
@@ -239,6 +257,19 @@
         </div>
         <div class="fl-multi-res" id="flMultiRes" hidden></div>
         <p class="fl-note" id="flNote">Giá trực tiếp lấy từ Google Flights (nguồn không chính thức, chỉ dùng cá nhân); lịch giá và gợi ý ngày gần nhất lấy từ Aviasales (48 giờ gần nhất). Google Flights thường thiếu giá khuyến mãi của hãng giá rẻ (Vietjet…); kiểm tra thêm Traveloka/Vietjet rồi dán vào đây. Giá cho 1 người lớn, chưa chắc gồm hành lý ký gửi; hãy xác nhận ở trang đặt vé.</p>
+        <div class="fl-agent-request-entry">
+          <button class="btn btn-ghost btn-sm" id="flAgentReveal" type="button">Tôi có mã mời</button>
+          <div class="fl-agent-request" id="flAgentRequest" hidden>
+            <h3 class="fl-h3">Nhờ agent tìm thêm</h3>
+            <form id="flAgentRequestForm" class="fl-agent-request-form">
+              <label for="flAgentInvite">Mã mời</label>
+              <input id="flAgentInvite" type="text" autocomplete="off" maxlength="120" required>
+              <button class="btn btn-primary btn-sm" id="flAgentSend" type="submit">Gửi yêu cầu</button>
+            </form>
+            <p id="flAgentRequestStatus" role="status" aria-live="polite" hidden></p>
+            <div id="flAgentRequestResults" hidden></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -450,6 +481,12 @@
         </label>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Lọc theo loại"></div>
+      <div class="my-tools">
+        <button class="btn btn-ghost btn-sm" type="button" id="myAdd">Thêm nơi muốn đi</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="myExport">Xuất</button>
+        <label class="btn btn-ghost btn-sm file-btn">Nhập<input type="file" id="myImport" accept="application/json,.json" class="visually-hidden"></label>
+        <p class="fine" id="myStatus" role="status" aria-live="polite"></p>
+      </div>
       <ul class="grid" id="grid"></ul>
     </div>
   </section>
@@ -512,6 +549,21 @@
 <!-- Xem khoảnh khắc -->
 <dialog class="sheet" id="momentDialog" aria-labelledby="mvTitle">
   <div class="sheet-body" id="momentBody"></div>
+</dialog>
+
+<dialog class="sheet" id="myDialog" aria-labelledby="myTitle">
+  <form class="sheet-body my-form" id="myForm" novalidate>
+    <div class="sheet-bar"><h2 class="sheet-title" id="myTitle">Thêm nơi muốn đi</h2><button class="icon-btn" type="button" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="sheet-pad">
+      <label class="field"><span class="field-label">Tên địa điểm</span><input id="myName" required maxlength="120" autocomplete="off"></label>
+      <label class="field"><span class="field-label">Google Maps (có tọa độ, không bắt buộc khi thả ghim)</span><input id="myLink" type="url" placeholder="https://www.google.com/maps/@25.03,121.56,16z"></label>
+      <label class="field"><span class="field-label">Loại địa điểm</span><select id="myCat"><option value="sight">Điểm tham quan</option><option value="food">Quán ăn</option><option value="bubbletea">Trà sữa</option><option value="cafe">Cà phê</option><option value="temple">Chùa, miếu</option><option value="market">Chợ</option><option value="museum">Bảo tàng</option><option value="park">Công viên</option><option value="books">Hiệu sách</option><option value="music">Đĩa nhạc</option><option value="view">Ngắm cảnh</option></select></label>
+      <label class="field"><span class="field-label">Ghi chú</span><textarea id="myNote" maxlength="280" rows="3"></textarea></label>
+      <p class="fine" id="myCoords"></p><p class="fine" id="myError" role="alert"></p>
+      <label class="field" id="myPhotoWrap" hidden><span class="field-label">Ảnh của bạn (lưu trên thiết bị)</span><input id="myPhoto" type="file" accept="image/*"></label>
+    </div>
+    <div class="sheet-actions"><button class="btn btn-primary" type="submit" id="mySave">Lưu địa điểm</button><button class="btn btn-ghost" type="button" data-close>Huỷ</button></div>
+  </form>
 </dialog>
 
 <!-- Dán kết quả từ trang khác -->
@@ -590,16 +642,20 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data/world.js"></script>
+<script src="data/world.js" defer></script>
+<script src="data/poi-tw.js" defer></script>
 <script src="data/credits.js"></script>
 <script src="data/places-vi.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="js/app.js"></script>
+<script src="js/explore.js" defer></script>
+<script src="js/my-places.js" defer></script>
+<script src="js/app.js" defer></script>
 <script src="js/datepicker.js"></script>
 <script src="js/paste-parser.js"></script>
 <script src="data/config.js"></script>
 <script src="js/api-mode.js"></script>
 <script src="js/flights.js"></script>
+<script src="js/agent-request.js"></script>
 <script src="js/price-tracker.js"></script>
 <script src="js/version.js"></script>
 </body>
